@@ -1,0 +1,778 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Elektrostatische Wellen</title>
+<style>
+html{color-scheme:light}
+body{margin:0}
+[hidden]{display:none!important}
+:root{
+  --bg:#e9edf1; --panel:#fbfcfd; --ink:#14202b; --muted:#566573; --line:#d2dae1; --stage:#ffffff; --grid:#e8edf1;
+  --accent:#0b6767; --accent-soft:#d9eeec; --on-accent:#ffffff;
+  --c-pos:#c8392b; --c-neg:#2563b0; --c-hl:#d42a16; --c-sec:#0a7f93; --c-E:#7b3aa6; --c-B:#2c8540; --c-P:#b8650b;
+  --f-ui:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-head:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --f-math:"Source Serif 4",Cambria,"Times New Roman",serif;
+  --r:7px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b1115; --panel:#121a20; --ink:#e1e8ed; --muted:#8d9eab; --line:#25323c; --stage:#0a0f13; --grid:#18222b;
+    --accent:#47b6ae; --accent-soft:#15302e; --on-accent:#06110f;
+    --c-pos:#ef6a5a; --c-neg:#5b9bf0; --c-hl:#ff6a4d; --c-sec:#3cc3d8; --c-E:#c48cf0; --c-B:#5cc46a; --c-P:#e5a04a; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b1115; --panel:#121a20; --ink:#e1e8ed; --muted:#8d9eab; --line:#25323c; --stage:#0a0f13; --grid:#18222b;
+  --accent:#47b6ae; --accent-soft:#15302e; --on-accent:#06110f;
+  --c-pos:#ef6a5a; --c-neg:#5b9bf0; --c-hl:#ff6a4d; --c-sec:#3cc3d8; --c-E:#c48cf0; --c-B:#5cc46a; --c-P:#e5a04a; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg)}
+body{color:var(--ink);font-family:var(--f-ui);font-size:14px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 28px}
+.wrap{max-width:1720px;margin:0 auto}
+header.top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 18px;padding-block:16px 12px}
+header.top h1{font-family:var(--f-head);font-weight:600;font-size:26px;letter-spacing:.01em;margin:0}
+header.top .sub{color:var(--muted);margin:0}
+header.top .units{margin-left:auto;font-size:12px;color:var(--muted);font-family:var(--f-mono)}
+.app{display:grid;gap:14px;grid-template-columns:272px minmax(0,1fr) 380px;grid-template-areas:"params stage info";align-items:start}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.params{grid-area:params;padding:12px 14px 14px}
+.stage{grid-area:stage;min-width:0;display:flex;flex-direction:column;gap:10px}
+.info{grid-area:info;padding:16px 18px;min-width:0}
+h2.lab{font-family:var(--f-head);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0 0 8px}
+.mlist{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:12px}
+.mlist button{all:unset;cursor:pointer;padding:5px 9px;display:flex;flex-direction:column;gap:0;line-height:1.3}
+.mlist button+button{border-top:1px solid var(--line)}
+.mlist button b{font-weight:500;font-size:13px}
+.mlist button span{font-family:var(--f-math);font-size:12.5px;color:var(--muted)}
+.mlist button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.mlist button[aria-pressed="true"] span{color:var(--on-accent);opacity:.85}
+.mlist button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ctl{display:flex;flex-direction:column;gap:2px;margin-bottom:11px}
+.ctl .row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ctl label{font-weight:500}
+.ctl output{white-space:nowrap;font-family:var(--f-mono);font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--accent);min-width:44px;text-align:center}
+.ctl .hint{font-size:11.5px;color:var(--muted);line-height:1.35}
+input[type=range]{width:100%;accent-color:var(--accent);margin:2px 0}
+input[type=range]:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:4px}
+.ctl .val{display:flex;align-items:center;gap:4px}
+.stp{all:unset;box-sizing:border-box;width:22px;height:22px;display:grid;place-items:center;border:1px solid var(--line);border-radius:5px;cursor:pointer;font-family:var(--f-mono);font-size:14px;line-height:1;color:var(--ink);user-select:none;touch-action:manipulation}
+.stp:hover{border-color:var(--accent);color:var(--accent)}
+.stp:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+label.chk{display:flex;gap:6px;align-items:flex-start;font-size:13px;cursor:pointer;user-select:none;line-height:1.35}
+label.chk input{accent-color:var(--accent);margin:2px 0 0}
+.params label.chk{margin:-2px 0 12px}
+.ctl-tip{font-size:11.5px;color:var(--muted);margin:2px 0 10px;line-height:1.4}
+.ctl-tip kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;padding:0 4px;background:var(--panel)}
+.sep{border:0;border-top:1px solid var(--line);margin:14px 0 12px}
+.btn{font:inherit;font-weight:500;font-size:13px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:5px 10px;cursor:pointer}
+.btn:hover{border-color:var(--accent)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+select.sel{font:inherit;font-size:13px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 6px;width:100%}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.toolbar label.chk{align-items:center}
+.toolbar label.chk input{margin:0}
+.plotbox{border:1px solid var(--line);border-radius:var(--r);background:var(--stage);padding:10px 10px 8px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.status{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline}
+.status .tm{font-family:var(--f-mono);font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.status .ph{font-size:13px;color:var(--muted)}
+.status .ph b{color:var(--ink);font-weight:600}
+.plots{position:relative;height:520px}
+.plots canvas,.chartwrap canvas{position:absolute;inset:0;width:100%;height:100%}
+#main{cursor:pointer;touch-action:manipulation}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend svg{flex:none}
+.legend em{font-style:normal}
+.transport{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.transport .tempo{display:flex;align-items:center;gap:8px;flex:1;min-width:220px}
+.transport .tempo input{flex:1}
+.transport output{font-family:var(--f-mono);font-size:12.5px;min-width:120px;color:var(--muted)}
+.below{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px}
+.chartbox,.numbox{padding:10px 12px;min-width:0}
+.chartwrap{position:relative;height:270px}
+.chartwrap canvas{cursor:ew-resize;touch-action:none}
+.chartwrap canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.chartnote{font-size:11.5px;color:var(--muted);margin-top:4px;min-height:1.2em}
+table.num{border-collapse:collapse;width:100%;font-size:12.5px}
+table.num td{padding:4px 6px;text-align:right;border-bottom:1px solid var(--line);font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+table.num td:first-child{text-align:left;white-space:normal;font-family:var(--f-ui)}
+.numnote{font-size:11.5px;color:var(--muted);margin-top:6px}
+.warn{color:var(--c-pos)}
+/* Info */
+.info h3{font-family:var(--f-head);font-weight:600;font-size:22px;line-height:1.2;margin:0 0 10px;text-wrap:balance}
+.info p{margin:0 0 10px;max-width:65ch}
+.info b{font-weight:600}
+.info h4{font-family:var(--f-head);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:16px 0 6px}
+.formula{font-family:var(--f-math);font-size:17px;line-height:1.55;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:9px 2px;margin:6px 0 10px;display:flex;flex-direction:column;align-items:center;gap:8px;overflow-x:auto;text-align:center}
+.formula small{font-family:var(--f-ui);font-size:12px;color:var(--muted)}
+.m{font-family:var(--f-math);font-size:1.06em;white-space:nowrap}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.92em;line-height:1.15;margin:0 2px}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 3px}
+.frac>span:last-child{padding:0 3px}
+.sqrt{display:inline-flex;align-items:center}
+.sqrt>span{border-top:1px solid currentColor;padding-top:2px;margin-left:1px}
+.vec{position:relative;display:inline-block}
+.vec::after{content:"→";position:absolute;left:0;right:0;top:-.72em;text-align:center;font-size:.62em;font-style:normal;line-height:1}
+.geom{display:block;width:100%;max-width:330px;height:auto;margin:4px auto 10px}
+.geom text{font-family:var(--f-math);font-style:italic;font-size:15px;fill:var(--ink)}
+.geom text.u{font-family:var(--f-ui);font-style:normal;font-size:11.5px;fill:var(--muted)}
+details.model{margin-top:16px;font-size:12.5px;color:var(--muted)}
+details.model summary{cursor:pointer;font-weight:500;color:var(--ink)}
+details.model pre{white-space:pre-wrap;font-family:var(--f-mono);font-size:11.5px;background:var(--stage);border:1px solid var(--line);border-radius:6px;padding:8px;color:var(--ink);max-height:320px;overflow:auto}
+.foot{font-size:12px;color:var(--muted);margin-top:14px;max-width:110ch}
+@media (max-width:1280px){
+  .app{grid-template-columns:272px minmax(0,1fr);grid-template-areas:"params stage" "info info"}
+}
+@media (max-width:860px){
+  .app{grid-template-columns:minmax(0,1fr);grid-template-areas:"stage" "params" "info"}
+  .below{grid-template-columns:minmax(0,1fr)}
+  header.top .units{margin-left:0}
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<header class="top">
+  <h1>Elektrostatische Wellen</h1>
+  <p class="sub">Elektronen- und Ionenwellen mit und ohne Magnetfeld: wie sich die Teilchen bewegen</p>
+  <span class="units" id="unitsHead"></span>
+</header>
+
+<div class="app">
+  <section class="panel params" aria-label="Parameter">
+    <h2 class="lab">Elektronenwellen</h2>
+    <div class="mlist" id="mlist-e" role="group" aria-label="Elektronenwellen"></div>
+    <h2 class="lab">Ionenwellen</h2>
+    <div class="mlist" id="mlist-i" role="group" aria-label="Ionenwellen"></div>
+
+    <h2 class="lab">Plasma</h2>
+    <div class="ctl" id="w-oc">
+      <div class="row"><label for="p-oc"><i class="m">ω</i><sub>ce</sub>/<i class="m">ω</i><sub>pe</sub></label><span class="val"><button type="button" class="stp" data-d="-1" aria-label="verringern">−</button><output id="o-oc"></output><button type="button" class="stp" data-d="1" aria-label="erhöhen">+</button></span></div>
+      <input type="range" id="p-oc" min="0" max="3" step="0.05"><div class="hint" id="hint-oc"></div>
+    </div>
+    <label class="chk" id="w-warm"><input type="checkbox" id="p-warm"> <span>Elektronendruck (<i class="m">T</i><sub>e</sub> &gt; 0)<br><span style="color:var(--muted);font-size:11.5px">Zusatzterm 3<i class="m">k</i>²<i class="m">v</i><sub>th</sub>² in <i class="m">ω</i>²</span></span></label>
+    <div class="ctl" id="w-ke">
+      <div class="row"><label for="p-ke">Wellenzahl <i class="m">kλ</i><sub>D</sub></label><span class="val"><button type="button" class="stp" data-d="-1" aria-label="verringern">−</button><output id="o-ke"></output><button type="button" class="stp" data-d="1" aria-label="erhöhen">+</button></span></div>
+      <input type="range" id="p-ke" min="0.02" max="0.5" step="0.01"><div class="hint" id="hint-ke"></div>
+    </div>
+    <div class="ctl" id="w-ki">
+      <div class="row"><label for="p-ki">Wellenzahl <i class="m">kλ</i><sub>D</sub></label><span class="val"><button type="button" class="stp" data-d="-1" aria-label="verringern">−</button><output id="o-ki"></output><button type="button" class="stp" data-d="1" aria-label="erhöhen">+</button></span></div>
+      <input type="range" id="p-ki" min="0.05" max="3" step="0.05"><div class="hint">Debye-Länge der Elektronen <i class="m">λ</i><sub>D</sub>; <i class="m">kλ</i><sub>D</sub> ≪ 1: Schall, ≫ 1: Ionenplasmaschwingung</div>
+    </div>
+    <div class="ctl" id="w-ti">
+      <div class="row"><label for="p-ti"><i class="m">T</i><sub>i</sub>/<i class="m">T</i><sub>e</sub></label><span class="val"><button type="button" class="stp" data-d="-1" aria-label="verringern">−</button><output id="o-ti"></output><button type="button" class="stp" data-d="1" aria-label="erhöhen">+</button></span></div>
+      <input type="range" id="p-ti" min="0" max="0.5" step="0.01"><div class="hint">Ionendruck; schon ab <i class="m">T</i><sub>i</sub>/<i class="m">T</i><sub>e</sub> ≈ 0,2 wäre die Welle in Wirklichkeit stark Landau-gedämpft</div>
+    </div>
+    <div class="ctl" id="w-oci">
+      <div class="row"><label for="p-oci"><i class="m">Ω</i><sub>c</sub>/<i class="m">ω</i><sub>pi</sub></label><span class="val"><button type="button" class="stp" data-d="-1" aria-label="verringern">−</button><output id="o-oci"></output><button type="button" class="stp" data-d="1" aria-label="erhöhen">+</button></span></div>
+      <input type="range" id="p-oci" min="0" max="1.5" step="0.05"><div class="hint" id="hint-oci"></div>
+    </div>
+    <div class="ctl" id="w-mu">
+      <div class="row"><label for="p-mu">Massenverhältnis <i class="m">M</i>/<i class="m">m</i></label></div>
+      <select class="sel" id="p-mu"><option value="25">25 (Spielzeug)</option><option value="100">100</option><option value="400">400</option><option value="1836">1836 (Wasserstoff)</option></select>
+      <div class="hint">Bei echtem Massenverhältnis ist die Ionenbewegung kaum zu sehen (siehe Text)</div>
+    </div>
+    <div class="ctl" id="w-r">
+      <div class="row"><label for="p-r">Dichte <i class="m">ω</i><sub>pe</sub>/<i class="m">ω</i><sub>ce</sub></label><span class="val"><button type="button" class="stp" data-d="-1" aria-label="verringern">−</button><output id="o-r"></output><button type="button" class="stp" data-d="1" aria-label="erhöhen">+</button></span></div>
+      <input type="range" id="p-r" min="0" max="100" step="1"><div class="hint">logarithmisch von 0,05 bis 20</div>
+    </div>
+
+    <h2 class="lab">Darstellung</h2>
+    <div class="ctl" id="w-A">
+      <div class="row"><label for="p-A">Amplitude <i class="m">A</i>/<i class="m">λ</i></label><span class="val"><button type="button" class="stp" data-d="-1" aria-label="verringern">−</button><output id="o-A"></output><button type="button" class="stp" data-d="1" aria-label="erhöhen">+</button></span></div>
+      <input type="range" id="p-A" min="0.01" max="0.08" step="0.005"><div class="hint">Stark übertrieben: Die lineare Theorie verlangt <i class="m">kA</i> ≪ 1. <i class="m">A</i> ist die größte Auslenkung im Bild.</div>
+    </div>
+    <p class="ctl-tip">Klick auf ein Teilchen wählt es für Kraftpfeile und Spur. <kbd>Leertaste</kbd>: Start/Pause, <kbd>←</kbd> <kbd>→</kbd>: Einzelschritt.</p>
+    <button class="btn" type="button" id="defaults">Standardwerte</button>
+  </section>
+
+  <main class="stage">
+    <div class="toolbar">
+      <label class="chk"><input type="checkbox" id="o-bg" checked> Dichtehintergrund</label>
+      <label class="chk"><input type="checkbox" id="o-ell" checked> Bahnen</label>
+      <label class="chk"><input type="checkbox" id="o-E" checked> <span><i class="m">E</i><sub>1</sub>-Pfeile</span></label>
+      <label class="chk"><input type="checkbox" id="o-F" checked> Kraftpfeile</label>
+      <label class="chk"><input type="checkbox" id="o-tr" checked> Spur</label>
+      <label class="chk" id="chk-sec"><input type="checkbox" id="o-sec" checked> Elektronen zeigen</label>
+    </div>
+    <div class="plotbox">
+      <div class="status"><span class="tm" id="tm"></span><span class="ph" id="ph" aria-live="polite"></span></div>
+      <div class="plots" id="plots"><canvas id="main" aria-label="Teilchenbild der Welle: Ruhelagen auf einem Gitter, Auslenkungen, Dichtestörung als Farbhintergrund, darunter Dichte und Feld entlang x"></canvas></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="transport">
+      <button class="btn primary" type="button" id="play">Pause</button>
+      <button class="btn" type="button" id="back" aria-label="Einzelschritt zurück">◀ Schritt</button>
+      <button class="btn" type="button" id="fwd" aria-label="Einzelschritt vor">Schritt ▶</button>
+      <button class="btn" type="button" id="zero">t = 0</button>
+      <div class="tempo"><label for="tempo">Tempo</label><input type="range" id="tempo" min="0" max="100" step="1"><output id="tempoOut"></output></div>
+      <button class="btn" type="button" id="png">Bild speichern</button>
+    </div>
+    <div class="below">
+      <div class="panel chartbox">
+        <h2 class="lab" id="chartTitle">Dispersionsdiagramm</h2>
+        <div class="chartwrap"><canvas id="disp" tabindex="0" aria-label="Dispersionsdiagramm. Ziehen oder Pfeiltasten verschieben den Arbeitspunkt."></canvas></div>
+        <div class="chartnote" id="dispNote"></div>
+      </div>
+      <div class="panel numbox">
+        <h2 class="lab">Kenngrößen</h2>
+        <table class="num" id="numtab"></table>
+        <div class="numnote" id="numNote"></div>
+      </div>
+    </div>
+  </main>
+
+  <aside class="panel info" id="info">
+    <div id="text"></div>
+    <details class="model">
+      <summary>Modell und Funktionstest</summary>
+      <p>Lineare Zwei-Fluid-Theorie, ebene Welle <span class="m"><i>e</i><sup><i>i</i>(<i>kx</i> − <i>ωt</i>)</sup></span>, <span class="m"><i>k</i></span> in <span class="m"><i>x</i></span>-Richtung. Jedes gezeichnete Teilchen steht für ein Fluidelement; sein Ort ist Ruhelage plus Auslenkung <span class="m"><i>ξ</i></span>. Felder und Kräfte werden an der Ruhelage ausgewertet (linear). Elektronenwellen: ruhende Ionen, Elektronendruck adiabatisch mit <span class="m"><i>γ</i></span> = 3. Ionenschall und Ionenzyklotronwelle: Boltzmann-Elektronen, Ionendruck mit <span class="m"><i>γ</i><sub>i</sub></span> = 3, Poisson-Gleichung ohne Quasineutralitätsnäherung. Untere Hybride: kalte Elektronen und Ionen, exakte Lösung der Dispersionsrelation (beide Wurzeln). Keine Stöße, keine Landau-Dämpfung.</p>
+      <p>Der Funktionstest prüft für alle Fälle mit finiten Differenzen, dass die gezeichneten Bahnen die Bewegungsgleichungen, die Kontinuitäts- und die Poisson-Gleichung erfüllen, außerdem Umlaufsinn, Grenzfälle, Laufrichtung und die Übereinstimmung von Punktdichte und Farbhintergrund.</p>
+      <button class="btn" type="button" id="runTest">Funktionstest ausführen</button>
+      <pre id="testOut" hidden></pre>
+    </details>
+  </aside>
+</div>
+<p class="foot">Einheiten: Elektronenwellen in <i>λ</i><sub>D</sub> = <i>v</i><sub>th</sub>/<i>ω</i><sub>pe</sub> und 1/<i>ω</i><sub>pe</sub>; Ionenschall und Ionenzyklotronwelle in <i>λ</i><sub>D</sub> = <i>c</i><sub>s</sub>/<i>ω</i><sub>pi</sub> und 1/<i>ω</i><sub>pi</sub>; untere Hybride in 1/<i>ω</i><sub>ce</sub>. Die Animation läuft in Einheiten der Schwingungsperiode <i>T</i> = 2π/<i>ω</i> des gewählten Falls: Eine Periode dauert im Bild immer gleich lang, egal wie groß <i>ω</i> physikalisch ist. Das Bild zeigt zwei Wellenlängen in <i>x</i> und 0,8 <i>λ</i> in <i>y</i>; Teilchen, die rechts hinauslaufen, kommen links wieder herein (periodisch).</p>
+</div>
+
+<script>
+/*CORE-START*/
+// ===== Physik (dimensionslos). Alle Größen dieses Blocks sind ohne DOM testbar. =====
+const TAU=2*Math.PI;
+// Die sieben Fälle. grp: Teilchensorte, B: Lage des Magnetfelds, txt: Erklärtext
+const MODES={
+  eB0:  {grp:'e',name:'ohne Magnetfeld',sub:'ω² = ω_pe² + 3k²v_th²',B:'none',txt:'lang'},
+  epar: {grp:'e',name:'k ∥ B₀',sub:'wie ohne Magnetfeld',B:'par',txt:'lang'},
+  eperp:{grp:'e',name:'k ⊥ B₀: obere Hybride',sub:'ω² = ω_pe² + ω_ce²',B:'perp',txt:'uh'},
+  iB0:  {grp:'i',name:'ohne Magnetfeld: Ionenschall',sub:'ω² = k²c_s²/(1 + k²λ_D²)',B:'none',txt:'ia'},
+  ipar: {grp:'i',name:'k ∥ B₀',sub:'wie ohne Magnetfeld',B:'par',txt:'ia'},
+  ieic: {grp:'i',name:'k fast ⊥ B₀: Ionenzyklotronwelle',sub:'ω² = Ω_c² + k²c_s²/(1 + k²λ_D²)',B:'perp',txt:'eic'},
+  ilh:  {grp:'i',name:'k exakt ⊥ B₀: untere Hybride',sub:'1/ω² ≈ 1/ω_pi² + 1/(ω_ce Ω_c)',B:'perp',txt:'lh'}
+};
+// Zentrale Parameter (Standardwerte)
+const DEF={mode:'eperp',oc:1,warm:false,ke:0.2,ki:0.5,ti:0,oci:0.5,mu:100,r:3,A:0.06};
+
+// Untere und obere Hybridfrequenz (kalt, k ⊥ B, beide Sorten beweglich), Einheit ω_ce:
+// 1 − ω_pi²/(ω² − Ω_c²) − ω_pe²/(ω² − ω_ce²) = 0  ⇒ quadratisch in ω²
+function lhRoots(mu,r){const Oi=1/mu,wpe2=r*r,wpi2=r*r/mu;
+  const B=1+Oi*Oi+wpe2+wpi2,C=Oi*Oi+wpe2*Oi*Oi+wpi2,D=Math.sqrt(B*B-4*C);
+  return {lo:Math.sqrt(2*C/(B+D)),hi:Math.sqrt((B+D)/2)};}
+function lhD(mu,r,w){const Oi=1/mu;return 1-(r*r/mu)/(w*w-Oi*Oi)-(r*r)/(w*w-1);}
+// Dispersionsrelation ω(k) für jeden Fall
+function omegaOf(P,mode,k){
+  switch(mode){
+    case 'eB0':case 'epar':return Math.sqrt(1+(P.warm?3*k*k:0));
+    case 'eperp':return Math.sqrt(1+P.oc*P.oc+(P.warm?3*k*k:0));
+    case 'iB0':case 'ipar':return Math.sqrt(k*k/(1+k*k)+3*k*k*P.ti);
+    case 'ieic':return Math.sqrt(P.oci*P.oci+k*k/(1+k*k)+3*k*k*P.ti);
+    case 'ilh':return lhRoots(P.mu,P.r).lo;
+  }}
+function kOf(P,mode){return MODES[mode].grp==='e'?P.ke:(mode==='ilh'?1:P.ki);}
+
+// Lösung für einen Parametersatz.
+// Jede Teilchensorte s: Ladung q, Masse m, Zyklotronfrequenz Om = qB0/m (mit Vorzeichen, für Bewegung in der x-y-Ebene),
+// Auslenkung ξx = a cos φ, ξy = b sin φ mit φ = kx0 − ωt und b = Om·a/ω.
+// Feld E1 = Ec cos φ. Druck: p1 = γ T n1 (T = k_B T normiert). boltz: masselose Boltzmann-Elektronen.
+function solve(P){
+  const mode=P.mode,M=MODES[mode],k=kOf(P,mode),w=omegaOf(P,mode,k);
+  const S={P,mode,M,k,w,sp:[],main:0};
+  const add=o=>{o.b=o.Om*o.a/w;S.sp.push(o);};
+  if(M.grp==='e'){          // Einheiten: m = e = n0 = ε0 = 1 ⇒ ω_pe = 1; k_B T_e = 1 ⇒ λ_D = v_th = 1
+    S.eps0=1;S.Ec=1;S.fixedIons=true;      // Poisson mit ruhenden Ionen: E1 = (e n0/ε0) ξx
+    add({id:'e',q:-1,m:1,Om:mode==='eperp'?-P.oc:0,a:1,gam:3,T:P.warm?1:0,boltz:false,hidden:false});
+  }else if(mode!=='ilh'){   // Einheiten: M = e = n0 = ε0 = 1 ⇒ ω_pi = 1; k_B T_e = 1 ⇒ λ_D = c_s = 1
+    const q2=k*k/(1+k*k);S.eps0=1;S.Ec=-q2;     // Poisson + Boltzmann: eE1/M = −k²c_s²/(1+k²λ_D²) ξx
+    add({id:'i',q:1,m:1,Om:mode==='ieic'?P.oci:0,a:1,gam:3,T:P.ti,boltz:false,hidden:false});
+    // Elektronen folgen dem Potential; bei der Ionenzyklotronwelle fließen sie entlang B (aus der Bildebene): nicht gezeichnet
+    add({id:'e',q:-1,m:0,Om:0,a:1/(1+k*k),gam:1,T:1,boltz:true,hidden:mode==='ieic'});
+  }else{                    // Einheiten: m = e = n0 = 1, ω_ce = 1 ⇒ B0 = 1; ε0 = 1/r² ⇒ ω_pe = r
+    const mu=P.mu,Oi=1/mu;S.eps0=1/(P.r*P.r);S.Ec=mu*(Oi*Oi-w*w);
+    add({id:'i',q:1,m:mu,Om:Oi,a:1,gam:0,T:0,boltz:false,hidden:false});
+    add({id:'e',q:-1,m:1,Om:-1,a:-mu*(Oi*Oi-w*w)/(1-w*w),gam:0,T:0,boltz:false,hidden:false});
+    S.hi=lhRoots(mu,P.r).hi;
+  }
+  S.vph=w/k;
+  const dk=1e-5,k1=Math.max(1e-9,k-dk);S.vgr=mode==='ilh'?0:(omegaOf(P,mode,k+dk)-omegaOf(P,mode,k1))/(k+dk-k1);
+  return S;
+}
+// Bahn, Geschwindigkeit, Feld, Dichte, Kräfte (physikalische, normierte Einheiten)
+const phase=(S,x,t)=>S.k*x-S.w*t;
+function xi(S,s,x,t){const p=phase(S,x,t);return [s.a*Math.cos(p),s.b*Math.sin(p)];}
+function vel(S,s,x,t){const p=phase(S,x,t);return [s.a*S.w*Math.sin(p),-s.b*S.w*Math.cos(p)];}
+const Efield=(S,x,t)=>S.Ec*Math.cos(phase(S,x,t));
+const dens=(S,s,x,t)=>S.k*s.a*Math.sin(phase(S,x,t));            // n_s1/n0 aus der Kontinuitätsgleichung
+function forces(S,s,x,t){const p=phase(S,x,t),c=Math.cos(p),sn=Math.sin(p),w=S.w;
+  return {FE:[s.q*S.Ec*c,0],                                       // q E1
+          FP:[-s.gam*s.T*S.k*S.k*s.a*c,0],                         // −(1/n0) ∂p1/∂x
+          FB:[s.m*s.Om*(-s.b*w*c),s.m*s.Om*(-s.a*w*sn)],           // q v × B0 = m Ω (v_y, −v_x)
+          ma:[-s.m*w*w*s.a*c,-s.m*w*w*s.b*sn]};}                   // m · Beschleunigung
+// Zeichenkoordinaten: x/λ nach rechts, physikalisches y nach OBEN – im Canvas zeigt y nach unten, daher Minus
+const canvasXY=(G,x,y)=>[G.L+x*G.sx,G.yc-y*G.sx];
+
+// ===== Funktionstest =====
+function selfTest(){
+  const out=[];let pass=true;
+  const ok=(c,msg)=>{out.push((c?'ok    ':'FEHLER')+'  '+msg);if(!c)pass=false;};
+  let seed=12345;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  const sets=[{mode:'eB0',warm:true,ke:0.3},{mode:'epar',warm:false,oc:2},{mode:'eperp',oc:1},{mode:'eperp',oc:2.3,warm:true,ke:0.25},
+    {mode:'iB0',ki:0.7,ti:0.1},{mode:'ipar',ki:2,ti:0,oci:0.6},{mode:'ieic',ki:0.8,ti:0.05,oci:0.7},{mode:'ilh',mu:100,r:3},{mode:'ilh',mu:1836,r:0.3},{mode:'ilh',mu:25,r:12}];
+  for(const st of sets){const P=Object.assign({},DEF,st),S=solve(P),lam=TAU/S.k,T=TAU/S.w;
+    const h=2e-3*lam,ht=2e-3*T;let rE=0,rP=0,rB=0,rN=0;
+    const nFD=(s,x,t)=>-(xi(S,s,x+h,t)[0]-xi(S,s,x-h,t)[0])/(2*h);  // Kontinuität, unabhängig von dens()
+    for(let n=0;n<6;n++){const x=rnd()*lam,t=rnd()*T;
+      // Poisson: ε0 ∂E/∂x = Σ q_s n_s1 (ruhende Ionen tragen nichts bei)
+      const dEdx=(Efield(S,x+h,t)-Efield(S,x-h,t))/(2*h);let rho=0;for(const s of S.sp)rho+=s.q*nFD(s,x,t);
+      rP=Math.max(rP,Math.abs(S.eps0*dEdx-rho)/(Math.abs(S.eps0*S.k*S.Ec)+1e-12));
+      for(const s of S.sp){
+        rN=Math.max(rN,Math.abs(nFD(s,x,t)-dens(S,s,x,t))/(S.k*Math.abs(s.a)+1e-12));
+        const dndx=(nFD(s,x+h,t)-nFD(s,x-h,t))/(2*h);
+        if(s.boltz){ // masselos: q E = (1/n0) ∂p/∂x
+          rB=Math.max(rB,Math.abs(s.q*Efield(S,x,t)-s.T*dndx)/(Math.abs(S.Ec)+1e-12));continue;}
+        const X=tt=>xi(S,s,x,tt),ax=(X(t+ht)[0]-2*X(t)[0]+X(t-ht)[0])/(ht*ht),ay=(X(t+ht)[1]-2*X(t)[1]+X(t-ht)[1])/(ht*ht);
+        const vx=(X(t+ht)[0]-X(t-ht)[0])/(2*ht),vy=(X(t+ht)[1]-X(t-ht)[1])/(2*ht);
+        const sc=Math.max(Math.abs(s.q*S.Ec),s.m*S.w*S.w*Math.max(Math.abs(s.a),Math.abs(s.b)));
+        const resx=s.m*ax-(s.q*Efield(S,x,t)-s.gam*s.T*dndx+s.m*s.Om*vy), resy=s.m*ay-(-s.m*s.Om*vx);
+        rE=Math.max(rE,Math.abs(resx)/sc,Math.abs(resy)/sc);
+        // die Kraftpfeile müssen sich zu m·a addieren
+        const f=forces(S,s,x,t);rE=Math.max(rE,Math.abs(f.FE[0]+f.FP[0]+f.FB[0]-f.ma[0])/sc,Math.abs(f.FB[1]-f.ma[1])/sc);
+      }}
+    const lab=`${st.mode} ${JSON.stringify(st).replace(/"mode":"\w+",?/,'')}`;
+    ok(rE<2e-3,`Bewegungsgleichungen + Kraftbilanz ${lab}: Residuum ${rE.toExponential(1)}`);
+    ok(rP<2e-3,`Poisson-Gleichung ${lab}: Residuum ${rP.toExponential(1)}`);
+    ok(rN<2e-3,`Kontinuität n₁ = −n₀∂ξ/∂x ${lab}: Residuum ${rN.toExponential(1)}`);
+    if(S.sp.some(s=>s.boltz))ok(rB<2e-3,`Boltzmann-Elektronen im Kräftegleichgewicht ${lab}: Residuum ${rB.toExponential(1)}`);
+  }
+  // Umlaufsinn im Bild (Canvas-y zeigt nach unten!)
+  const G={L:0,sx:100,yc:0};
+  const turn=(P,want)=>{const S=solve(Object.assign({},DEF,P)),s=S.sp[0],T=TAU/S.w,dt=1e-3*T;
+    const p0=xi(S,s,0,0),p1=xi(S,s,0,dt),y0=canvasXY(G,p0[0],p0[1])[1],y1=canvasXY(G,p1[0],p1[1])[1];
+    const up=y1<y0;ok(Math.abs(p0[1])<1e-12&&p0[0]>0&&up===(want==='up'),`${P.mode}: am rechten Umkehrpunkt bewegt sich das Teilchen im Bild nach ${up?'oben':'unten'} (erwartet: ${want==='up'?'oben, gegen den Uhrzeigersinn':'unten, im Uhrzeigersinn'})`);};
+  turn({mode:'eperp',oc:1},'up');turn({mode:'eperp',oc:0.3,warm:true},'up');turn({mode:'ieic',oci:0.7},'down');
+  {const S=solve(Object.assign({},DEF,{mode:'ilh'})),e=S.sp[1];const p0=xi(S,e,0,0),p1=xi(S,e,0,1e-3*TAU/S.w);
+   const sgn=Math.sign(e.a),up=canvasXY(G,0,p1[1])[1]<canvasXY(G,0,p0[1])[1];ok(up===(sgn>0),'ilh: Elektronen laufen gegen, Ionen im Uhrzeigersinn um');}
+  {const S=solve(Object.assign({},DEF,{mode:'eperp',oc:1})),s=S.sp[0];ok(Math.abs(s.b)<Math.abs(s.a),`eperp: Ellipse breiter als hoch (b/a = ${(s.b/s.a).toFixed(3)} = −ω_c/ω)`);
+   ok(Math.abs(Math.abs(s.b/s.a)-1/Math.sqrt(2))<1e-12,'eperp, ω_c = ω_p: Halbachsenverhältnis 1/√2');}
+  // Grenzfall ω_c = 0
+  {const S=solve(Object.assign({},DEF,{mode:'eperp',oc:0,warm:false}));ok(Math.abs(S.w-1)<1e-14&&S.sp[0].b===0,'ω_c = 0: ω_uh = ω_p, Ellipsen zu horizontalen Linien entartet');}
+  {const S=solve(Object.assign({},DEF,{mode:'ieic',oci:0}));const S2=solve(Object.assign({},DEF,{mode:'iB0'}));ok(Math.abs(S.w-S2.w)<1e-14&&S.sp[0].b===0,'Ω_c = 0: Ionenzyklotronwelle geht in Ionenschall über');}
+  {const S=solve(Object.assign({},DEF,{mode:'eperp',oc:2.2}));ok(S.w>1&&S.w>2.2,'ω_uh liegt über ω_p und ω_c');}
+  // Dichte – Teilchen: Wo der Hintergrund n1 > 0 zeigt, liegen die Punkte dichter
+  {const S=solve(Object.assign({},DEF,{mode:'eperp'})),s=S.sp[0],sd=0.02/Math.abs(s.a),tau=0.37,N=400,lam=TAU/S.k,T=TAU/S.w;
+   let agree=0,cnt=0,sxy=0,sxx=0,syy=0;
+   const X=x0=>x0+xi(S,s,x0*lam,tau*T)[0]*sd;
+   for(let i=0;i<N;i++){const xa=i/N,xb=(i+1)/N,Xa=X(xa),Xb=X(xb),Xm=0.5*(Xa+Xb);
+     const npart=(xb-xa)/(Xb-Xa)-1, bg=TAU*s.a*sd*Math.sin(TAU*(Xm-tau));
+     sxy+=npart*bg;sxx+=npart*npart;syy+=bg*bg;if(Math.abs(bg)>0.5*TAU*0.02){cnt++;if(Math.sign(bg)===Math.sign(npart))agree++;}}
+   const corr=sxy/Math.sqrt(sxx*syy);ok(agree===cnt&&corr>0.99,`Punktdichte und Farbhintergrund stimmen überein (Korrelation ${corr.toFixed(4)})`);}
+  // Laufrichtung: das Dichtemaximum wandert nach +x
+  for(const m of ['eperp','iB0','ieic','ilh']){const S=solve(Object.assign({},DEF,{mode:m})),s=S.sp[0];
+    const peak=tau=>{let best=-1e9,bx=0;for(let i=0;i<1000;i++){const x=i/1000,v=s.a*Math.sin(TAU*(x-tau));if(v>best){best=v;bx=x;}}return bx;};
+    const d=((peak(0.1)-peak(0)+1.5)%1)-0.5;ok(Math.abs(d-0.1)<2e-3,`${m}: Dichtemuster läuft nach +x (Δx = ${d.toFixed(3)} λ in 0,1 T)`);}
+  // Untere Hybride: Wurzeln, Grenzfälle
+  for(const [mu,r] of [[100,3],[1836,0.3],[1836,20],[25,0.05]]){const R=lhRoots(mu,r);
+    ok(Math.abs(lhD(mu,r,R.lo))<1e-9&&Math.abs(lhD(mu,r,R.hi))<1e-9&&R.lo>1/mu&&R.lo<1&&R.hi>Math.max(1,r),`M/m = ${mu}, ω_pe/ω_ce = ${r}: Ω_c < ω_LH < ω_ce, ω_uh > max(ω_pe, ω_ce), beide Wurzeln erfüllen die Dispersionsrelation`);}
+  {const mu=1836,r=20,lo=lhRoots(mu,r).lo,ap=1/Math.sqrt(mu/(r*r)+mu);ok(Math.abs(lo/ap-1)<0.01,`Näherung 1/ω_LH² = 1/ω_pi² + 1/(ω_ce Ω_c) auf ${(100*Math.abs(lo/ap-1)).toFixed(2)} % genau`);}
+  return {pass,text:(pass?'ALLE TESTS BESTANDEN':'TESTS FEHLGESCHLAGEN')+'\n\n'+out.join('\n')};
+}
+/*CORE-END*/
+</script>
+<script>
+const $=s=>document.querySelector(s);
+const NF=d=>new Intl.NumberFormat('de-DE',{minimumFractionDigits:d,maximumFractionDigits:d});
+function num(x,sig=3){if(x===null||x===undefined||!isFinite(x))return '—';return new Intl.NumberFormat('de-DE',{maximumSignificantDigits:sig}).format(x).replace('-','−');}
+
+/* ===== Formelsatz: kleine TeX-artige Auszeichnung → HTML =====
+   $…$ inline, $$…$$ abgesetzt (mehrere Zeilen mit ||). \f{a}{b} Bruch, \s{a} Wurzel, \v{a} Vektor, \t{text} aufrecht, \, schmales Leerzeichen.
+   Einzelne Buchstaben kursiv, Indizes aufrecht (außer x, y, z). */
+const UPW=new Set(['cos','sin','exp','ln','mod']);
+function grp(s,i){if(s[i]==='{'){let d=1,j=i+1;while(j<s.length&&d){if(s[j]==='{')d++;else if(s[j]==='}')d--;j++;}return [s.slice(i+1,j-1),j];}return [s[i]||'',i+1];}
+function tex(s,sub){let out='',k=0;
+  while(k<s.length){const c=s[k];
+    if(c==='\\'){const cmd=s[k+1];
+      if(cmd===','){out+='&thinsp;';k+=2;continue;}
+      if(cmd===';'){out+='&ensp;';k+=2;continue;}
+      if(s.startsWith('quad',k+1)){out+='&emsp;';k+=5;continue;}
+      if(s.startsWith('hat',k+1)){const [g,k2]=grp(s,k+4);k=k2;out+=`<i>${g}</i>&#770;`;continue;}
+      const [g1,k1]=grp(s,k+2);k=k1;
+      if(cmd==='f'){const [g2,k2]=grp(s,k);k=k2;out+=`<span class="frac"><span>${tex(g1)}</span><span>${tex(g2)}</span></span>`;}
+      else if(cmd==='s')out+=`<span class="sqrt">√<span>${tex(g1)}</span></span>`;
+      else if(cmd==='v')out+=`<span class="vec">${tex(g1)}</span>`;
+      else if(cmd==='t')out+=`<span style="font-style:normal;font-family:var(--f-ui);font-size:.85em">${g1}</span>`;
+      continue;}
+    if(c==='_'||c==='^'){const [g,k1]=grp(s,k+1);k=k1;
+      if(c==='_')out+=`<sub>${/^[xyz]$/.test(g)?'<i>'+g+'</i>':tex(g,true)}</sub>`;else out+=`<sup>${tex(g)}</sup>`;continue;}
+    if(/[A-Za-z]/.test(c)){let j=k;while(j<s.length&&/[A-Za-z]/.test(s[j]))j++;const w=s.slice(k,j);k=j;
+      out+=(sub||UPW.has(w))?w:`<i>${w}</i>`;continue;}
+    if(/[α-ωϑϕΑ-Ω]/.test(c)){out+=sub?c:`<i>${c}</i>`;k++;continue;}
+    if(c==='<'){out+='&lt;';k++;continue;}if(c==='>'){out+='&gt;';k++;continue;}
+    out+=c;k++;}
+  return out;}
+function fmt(h){return h.replace(/\$\$([\s\S]+?)\$\$/g,(m,f)=>`<div class="formula">${f.split('||').map(l=>`<div>${tex(l.trim())}</div>`).join('')}</div>`)
+  .replace(/\$([^$]+)\$/g,(m,f)=>`<span class="m">${tex(f)}</span>`);}
+
+/* ===== Zustand ===== */
+let P=Object.assign({},DEF), S=null, running=true, tempo=0.3, tau=0, sel=null;
+const show={bg:true,ell:true,E:true,F:true,tr:true,sec:true};
+function resolve(){S=solve(P);S.tau=tau;if(!sel||!visibleIdx().includes(sel.si))sel={si:0,i:16,j:4};}
+function visibleIdx(){if(!S)return [0];return S.sp.map((s,i)=>i).filter(i=>!S.sp[i].hidden&&(i===S.main||show.sec));}
+
+/* ===== Regler ===== */
+const rFromS=s=>0.05*Math.pow(400,s/100), sFromR=r=>Math.round(100*Math.log(r/0.05)/Math.log(400));
+function wireStep(w,inp){w.querySelectorAll('.stp').forEach(b=>{let t1=null,t2=null;
+  const once=()=>{const v=inp.value;+b.dataset.d>0?inp.stepUp():inp.stepDown();if(inp.value!==v)inp.dispatchEvent(new Event('input'));};
+  const stop=()=>{clearTimeout(t1);clearInterval(t2);t1=t2=null;};
+  b.addEventListener('pointerdown',e=>{e.preventDefault();once();t1=setTimeout(()=>{t2=setInterval(once,90);},380);});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,stop));
+  b.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();once();}});});}
+const SLIDERS=['oc','ke','ki','ti','oci','A'];
+function buildControls(){
+  for(const g of ['e','i']){const ml=$('#mlist-'+g);
+    ml.innerHTML=Object.keys(MODES).filter(k=>MODES[k].grp===g).map(k=>`<button type="button" data-v="${k}"><b>${MODES[k].name}</b><span>${MODES[k].sub.replace(/_([A-Za-z]+)/g,'<sub>$1</sub>')}</span></button>`).join('');
+    ml.querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{P.mode=b.dataset.v;sync();changed(true);}));}
+  for(const k of SLIDERS){const inp=$('#p-'+k);inp.addEventListener('input',()=>{P[k]=parseFloat(inp.value);showVals();changed();});wireStep($('#w-'+k),inp);}
+  const ir=$('#p-r');ir.addEventListener('input',()=>{P.r=+rFromS(+ir.value).toPrecision(3);showVals();changed();});wireStep($('#w-r'),ir);
+  $('#p-warm').addEventListener('change',e=>{P.warm=e.target.checked;sync();changed();});
+  $('#p-mu').addEventListener('change',e=>{P.mu=+e.target.value;changed();});
+  for(const k in show)$('#o-'+k).addEventListener('change',e=>{show[k]=e.target.checked;if(k==='sec')resolve();buildLegend();draw();});
+}
+function sync(){
+  const M=MODES[P.mode],m=P.mode;
+  document.querySelectorAll('.mlist button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===m)));
+  for(const k of SLIDERS)$('#p-'+k).value=P[k];
+  $('#p-r').value=sFromR(P.r);$('#p-warm').checked=P.warm;$('#p-mu').value=P.mu;
+  const vis={oc:m==='epar'||m==='eperp',warm:M.grp==='e',ke:M.grp==='e',ki:M.grp==='i'&&m!=='ilh',ti:M.grp==='i'&&m!=='ilh',oci:m==='ipar'||m==='ieic',mu:m==='ilh',r:m==='ilh'};
+  for(const k in vis)$('#w-'+k).hidden=!vis[k];
+  $('#hint-oc').innerHTML=m==='epar'?'Wirkt hier nicht: Die Elektronen bewegen sich parallel zu <i class="m">B</i><sub>0</sub>, also ist <i class="m">v</i> × <i class="m">B</i><sub>0</sub> = 0.':'Elektronen-Zyklotronfrequenz relativ zur Plasmafrequenz';
+  $('#hint-oci').innerHTML=m==='ipar'?'Wirkt hier nicht: Ionen und Elektronen bewegen sich parallel zu <i class="m">B</i><sub>0</sub>.':'Ionen-Zyklotronfrequenz <i class="m">Ω</i><sub>c</sub> = <i class="m">eB</i><sub>0</sub>/<i class="m">M</i>';
+  $('#hint-ke').innerHTML=P.warm?'Debye-Länge <i class="m">λ</i><sub>D</sub> = <i class="m">v</i><sub>th</sub>/<i class="m">ω</i><sub>pe</sub>; ab <i class="m">kλ</i><sub>D</sub> ≈ 0,3 wäre die Welle stark Landau-gedämpft':'Ohne Druck hängt <i class="m">ω</i> nicht von <i class="m">k</i> ab: Der Regler verschiebt nur den Punkt im Diagramm.';
+  $('#chk-sec').hidden=!(m==='iB0'||m==='ipar'||m==='ilh');
+  $('#unitsHead').innerHTML=M.grp==='e'?'Frequenzen in ω<sub>pe</sub> · Längen in λ<sub>D</sub>':m==='ilh'?'Frequenzen in ω<sub>ce</sub> bzw. √(ω<sub>ce</sub>Ω<sub>c</sub>)':'Frequenzen in ω<sub>pi</sub> · Längen in λ<sub>D</sub> · Geschwindigkeiten in c<sub>s</sub>';
+  showVals();setText();
+}
+function showVals(){for(const k of ['oc','oci'])$('#o-'+k).textContent=NF(2).format(P[k]);$('#o-ke').textContent=NF(2).format(P.ke);
+  $('#o-ki').textContent=NF(2).format(P.ki);$('#o-ti').textContent=NF(2).format(P.ti);$('#o-A').textContent=NF(3).format(P.A);$('#o-r').textContent=num(P.r,3);}
+let lastMode=null;
+function changed(modeChange){resolve();if(modeChange||P.mode!==lastMode){lastMode=P.mode;buildLegend();}updateTable();draw();drawDisp();}
+$('#defaults').addEventListener('click',()=>{P=Object.assign({},DEF);for(const k in show){show[k]=true;$('#o-'+k).checked=true;}tau=0;sel=null;sync();setTempo(0.3);changed(true);setRunning(true);});
+
+/* ===== Tempo und Transport ===== */
+const tempoIn=$('#tempo');
+const tFromS=s=>0.05*Math.pow(40,s/100), sFromT=t=>Math.round(100*Math.log(t/0.05)/Math.log(40));
+function setTempo(t){tempo=t;tempoIn.value=sFromT(t);$('#tempoOut').textContent=num(tempo,2)+' Perioden/s';}
+tempoIn.addEventListener('input',()=>setTempo(tFromS(+tempoIn.value)));
+const playBtn=$('#play');
+function setRunning(r){running=r;playBtn.textContent=r?'Pause':'Start';}
+playBtn.addEventListener('click',()=>setRunning(!running));
+const step=d=>{setRunning(false);tau+=d;S.tau=tau;draw();};
+$('#fwd').addEventListener('click',()=>step(1/40));$('#back').addEventListener('click',()=>step(-1/40));
+$('#zero').addEventListener('click',()=>{tau=0;S.tau=0;draw();});
+document.addEventListener('keydown',e=>{if(e.target.closest('input,select,textarea,button,canvas'))return;
+  if(e.code==='Space'){e.preventDefault();playBtn.click();}else if(e.key==='ArrowRight'){e.preventDefault();step(1/40);}else if(e.key==='ArrowLeft'){e.preventDefault();step(-1/40);}});
+$('#png').addEventListener('click',()=>{$('#main').toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=`eswelle_${P.mode}.png`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);});});
+
+/* ===== Zeichenhilfen ===== */
+let C={},dpr=1;
+function readColors(){const cs=getComputedStyle(document.documentElement),g=n=>cs.getPropertyValue(n).trim();
+  C={stage:g('--stage'),ink:g('--ink'),muted:g('--muted'),grid:g('--grid'),line:g('--line'),accent:g('--accent'),pos:g('--c-pos'),neg:g('--c-neg'),hl:g('--c-hl'),sec:g('--c-sec'),E:g('--c-E'),B:g('--c-B'),Pc:g('--c-P'),mono:g('--f-mono')||'monospace',ui:g('--f-ui')||'sans-serif'};}
+function ctxOf(cv){const r=cv.getBoundingClientRect();const W=Math.max(10,r.width),H=Math.max(10,r.height);
+  const pw=Math.round(W*dpr),ph=Math.round(H*dpr);if(cv.width!==pw||cv.height!==ph){cv.width=pw;cv.height=ph;}
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,W,H);return {c,W,H};}
+function ticks(lo,hi,n){const span=hi-lo,raw=span/n,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p,st=(f<1.5?1:f<3?2:f<7?5:10)*p;
+  const out=[];for(let v=Math.ceil(lo/st)*st;v<=hi+st*1e-6;v+=st)out.push(Math.abs(v)<st*1e-6?0:v);return {v:out,st};}
+function tl(v,st){const d=Math.max(0,-Math.floor(Math.log10(st)+1e-9));return NF(d).format(v).replace('-','−');}
+function hexA(col,a){if(col.startsWith('#')&&col.length===7){const n=parseInt(col.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`;}return col;}
+// Text mit Indizes: a_b oder a_{bc} tiefgestellt, a^b hochgestellt
+function rt(c,s,x,y,align='left',size=11,weight=''){
+  const segs=[];let i=0,buf='';
+  while(i<s.length){const ch=s[i];
+    if((ch==='_'||ch==='^')&&i+1<s.length){if(buf){segs.push({t:buf,m:0});buf='';}let t;
+      if(s[i+1]==='{'){const j=s.indexOf('}',i+2);t=s.slice(i+2,j);i=j+1;}else{t=s[i+1];i+=2;}segs.push({t,m:ch==='_'?1:-1});}
+    else{buf+=ch;i++;}}
+  if(buf)segs.push({t:buf,m:0});
+  const f0=`${weight} ${size}px ${C.ui}`,f1=`${weight} ${Math.round(size*0.78)}px ${C.ui}`;let tw=0;
+  for(const g of segs){c.font=g.m?f1:f0;g.w=c.measureText(g.t).width;tw+=g.w;}
+  let x0=align==='center'?x-tw/2:align==='right'?x-tw:x;const ta=c.textAlign;c.textAlign='left';
+  for(const g of segs){c.font=g.m?f1:f0;c.fillText(g.t,x0,y+(g.m===1?size*0.3:g.m===-1?-size*0.38:0));x0+=g.w;}
+  c.textAlign=ta;return tw;}
+function arrow(c,x1,y1,x2,y2,col,lw=2,head=7){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<1.5)return;
+  const ux=dx/L,uy=dy/L,hh=Math.min(head,L*0.6);c.strokeStyle=col;c.fillStyle=col;c.lineWidth=lw;
+  c.beginPath();c.moveTo(x1,y1);c.lineTo(x2-ux*hh*0.7,y2-uy*hh*0.7);c.stroke();
+  c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-ux*hh-uy*hh*0.45,y2-uy*hh+ux*hh*0.45);c.lineTo(x2-ux*hh+uy*hh*0.45,y2-uy*hh-ux*hh*0.45);c.closePath();c.fill();}
+
+/* ===== Teilchenbild ===== */
+// Gitter der Ruhelagen (in Wellenlängen): Hauptsorte 40 × 8, zweite Sorte 40 × 7, um eine halbe Zelle versetzt
+const NX=40,NYm=8,NYs=7;
+const rest=(si,i,j)=>si===0?[(i+0.5)/20,(j-3.5)*0.1]:[i/20,(j-3)*0.1];
+const HL=[{si:0,j:4,is:[2,9,16,23,30,37]},{si:1,j:2,is:[6,19,33]}];
+let G=null,hits=[];
+function layout(){const box=$('#plots'),W=box.clientWidth,L=14,R=14,w=Math.max(200,W-L-R),sx=w/2;
+  const topH=26,stripH=30,hF=0.8*sx,gap=14,plotH=Math.max(80,Math.min(130,0.2*w)),axH=30;
+  const H=Math.round(topH+stripH+hF+gap+plotH+axH);
+  G={W,H,L,w,sx,topH,stripH,yS:topH+stripH/2,y0F:topH+stripH,hF,yc:topH+stripH+hF/2,y0P:topH+stripH+hF+gap,plotH};
+  if(box.style.height!==H+'px')box.style.height=H+'px';}
+// Anzeige-Skalierung: größte sichtbare Auslenkung = A·λ
+function dispScale(){let m=0;for(const i of visibleIdx()){const s=S.sp[i];m=Math.max(m,Math.abs(s.a),Math.abs(s.b));}return P.A/(m||1);}
+function draw(){
+  if(!S||!G)return;readColors();
+  const cv=$('#main'),{c,W,H}=ctxOf(cv);
+  c.fillStyle=C.stage;c.fillRect(0,0,W,H);
+  const sd=dispScale(),main=S.sp[S.main],tv=S.tau,lam=TAU/S.k,T=TAU/S.w;
+  // Auslenkung in λ: ξ_phys · sd (sd bildet die physikalische Amplitude auf A·λ ab)
+  const P2=(s,x0,y0,tq)=>{const d=xi(S,s,x0*lam,tq*T);return [x0+d[0]*sd,y0+d[1]*sd];};
+  const XY=(x,y)=>canvasXY(G,x,y);
+  const nAmp=TAU*Math.abs(main.a)*sd;      // Amplitude von n1/n0 der Hauptsorte (= kA)
+  // Hintergrund: Dichtestörung am festen Ort x (Euler), rot = Überschuss, blau = Mangel
+  if(show.bg){const step=2;for(let px=0;px<G.w;px+=step){const x=(px+step/2)/G.sx,v=Math.sin(TAU*(x-tv))*Math.sign(main.a);
+      c.fillStyle=hexA(v>0?C.pos:C.neg,0.42*Math.abs(v));c.fillRect(G.L+px,G.y0F,step+0.6,G.hF);}}
+  c.strokeStyle=C.line;c.lineWidth=1;c.strokeRect(G.L+0.5,G.y0F+0.5,G.w-1,G.hF-1);
+  // E1-Pfeile im Streifen über dem Bild
+  if(show.E){const Ea=Math.abs(S.Ec)||1,half=G.sx/8*0.44;c.strokeStyle=hexA(C.muted,0.4);c.lineWidth=1;c.beginPath();c.moveTo(G.L,G.yS);c.lineTo(G.L+G.w,G.yS);c.stroke();
+    for(let i=0;i<16;i++){const x=(i+0.5)/8,e=S.Ec*Math.cos(TAU*(x-tv))/Ea,X=G.L+x*G.sx;arrow(c,X-e*half,G.yS,X+e*half,G.yS,C.E,2,7);}
+    c.fillStyle=C.E;c.textBaseline='middle';rt(c,'E_1',G.L+2,G.yS-10,'left',11,'600');}
+  // Feldbereich beschneiden
+  c.save();c.beginPath();c.rect(G.L,G.y0F,G.w,G.hF);c.clip();
+  const vis=visibleIdx(),selS=S.sp[sel.si];
+  // Bahnen (gestrichelte Ellipsen) der hervorgehobenen Teilchen
+  const hlList=[];for(const h of HL)if(vis.includes(h.si))for(const i of h.is)hlList.push({si:h.si,i,j:h.j});
+  if(!hlList.some(q=>q.si===sel.si&&q.i===sel.i&&q.j===sel.j))hlList.push(sel);
+  if(show.ell){c.setLineDash([4,3]);c.lineWidth=1.2;
+    for(const q of hlList){const s=S.sp[q.si],[x0,y0]=rest(q.si,q.i,q.j),[X,Y]=XY(x0,y0);
+      c.strokeStyle=hexA(q.si===0?C.hl:C.sec,0.85);c.beginPath();c.ellipse(X,Y,Math.max(0.6,Math.abs(s.a)*sd*G.sx),Math.max(0.6,Math.abs(s.b)*sd*G.sx),0,0,TAU);c.stroke();}
+    c.setLineDash([]);}
+  // Spur des ausgewählten Teilchens (die letzten 0,9 Perioden)
+  if(show.tr){const [x0,y0]=rest(sel.si,sel.i,sel.j),N=70;c.lineWidth=2.2;
+    for(let n=0;n<N;n++){const a=P2(selS,x0,y0,tv-0.9*(1-n/N)),b=P2(selS,x0,y0,tv-0.9*(1-(n+1)/N)),A=XY(a[0],a[1]),B=XY(b[0],b[1]);
+      c.strokeStyle=hexA(C.accent,0.08+0.8*n/N);c.beginPath();c.moveTo(A[0],A[1]);c.lineTo(B[0],B[1]);c.stroke();}}
+  // alle Teilchen (periodisch in x über zwei Wellenlängen)
+  hits=[];
+  for(const si of vis){const s=S.sp[si],ny=si===0?NYm:NYs,r=si===0?2.6:2.1;c.fillStyle=si===0?C.ink:C.sec;c.beginPath();
+    for(let j=0;j<ny;j++)for(let i=0;i<NX;i++){const [x0,y0]=rest(si,i,j);let [x,y]=P2(s,x0,y0,tv);x=((x%2)+2)%2;const [X,Y]=XY(x,y);
+      c.moveTo(X+r,Y);c.arc(X,Y,r,0,TAU);hits.push({si,i,j,X,Y});}
+    c.fill();}
+  // hervorgehobene Teilchen mit Ruhelage (+)
+  for(const q of hlList){const s=S.sp[q.si],[x0,y0]=rest(q.si,q.i,q.j),[X0,Y0]=XY(x0,y0);
+    c.strokeStyle=hexA(C.muted,0.9);c.lineWidth=1;c.beginPath();c.moveTo(X0-3,Y0);c.lineTo(X0+3,Y0);c.moveTo(X0,Y0-3);c.lineTo(X0,Y0+3);c.stroke();
+    let [x,y]=P2(s,x0,y0,tv);x=((x%2)+2)%2;const [X,Y]=XY(x,y);c.fillStyle=q.si===0?C.hl:C.sec;c.strokeStyle=C.stage;c.lineWidth=1.5;c.beginPath();c.arc(X,Y,4.4,0,TAU);c.fill();c.stroke();}
+  // ausgewähltes Teilchen: Ring und Kraftpfeile
+  {const [x0,y0]=rest(sel.si,sel.i,sel.j);let [x,y]=P2(selS,x0,y0,tv);x=((x%2)+2)%2;const [X,Y]=XY(x,y);
+    c.strokeStyle=C.accent;c.lineWidth=2;c.beginPath();c.arc(X,Y,8,0,TAU);c.stroke();
+    if(show.F){const f=forces(S,selS,x0*lam,tv*T),am=Math.max(Math.abs(selS.a),Math.abs(selS.b));
+      const amp=Math.max(Math.abs(selS.q*S.Ec),Math.abs(selS.gam*selS.T*S.k*S.k*selS.a),Math.abs(selS.m*selS.Om*S.w)*am,selS.m*S.w*S.w*am)||1;
+      const Lp=Math.min(78,0.17*G.hF*2)/amp;
+      const list=[[f.FE,C.E,'F_E'],[f.FB,C.B,'F_B'],[f.FP,C.Pc,'F_p']];
+      for(const [F,col,lab] of list){const ex=F[0]*Lp,ey=-F[1]*Lp;if(Math.hypot(ex,ey)<2)continue;arrow(c,X,Y,X+ex,Y+ey,col,2.6,9);
+        c.fillStyle=col;c.textBaseline='middle';rt(c,lab,X+ex+(ex>=0?5:-5),Y+ey+(Math.abs(ey)>4?(ey>0?9:-9):-9),ex>=0?'left':'right',12,'600');}
+      const ma=[f.ma[0]*Lp,-f.ma[1]*Lp];if(Math.hypot(ma[0],ma[1])>2){c.setLineDash([4,3]);arrow(c,X,Y,X+ma[0],Y+ma[1],C.ink,1.6,8);c.setLineDash([]);}}}
+  c.restore();
+  // Kopfzeile: Magnetfeld und Wellenvektor
+  c.textBaseline='middle';const yT=G.topH/2;const Bk=S.M.B;c.fillStyle=C.ink;
+  if(Bk==='perp'){const bx=G.L+10;c.strokeStyle=C.ink;c.lineWidth=1.6;c.beginPath();c.arc(bx,yT,7,0,TAU);c.stroke();c.beginPath();c.arc(bx,yT,2,0,TAU);c.fill();
+    rt(c,P.mode==='ieic'?'B_0 aus der Bildebene heraus (k fast ⊥ B_0, kleine Komponente k_z)':'B_0 aus der Bildebene heraus (z-Richtung)',bx+13,yT,'left',12);}
+  else if(Bk==='par'){arrow(c,G.L+2,yT,G.L+40,yT,C.ink,2,8);rt(c,'B_0 ∥ k (in x-Richtung)',G.L+46,yT,'left',12);}
+  else rt(c,'B_0 = 0',G.L+2,yT,'left',12);
+  {const xr=G.L+G.w;arrow(c,xr-38,yT,xr-2,yT,C.ink,2,8);rt(c,'k,  E_1 ∥ x',xr-44,yT,'right',12);}
+  // Diagramm unten: Dichte und Feld entlang x
+  const y0=G.y0P,h=G.plotH,ym=y0+h/2,sc=h/2/1.2;
+  c.strokeStyle=C.line;c.lineWidth=1;c.strokeRect(G.L+0.5,y0+0.5,G.w-1,h-1);
+  c.strokeStyle=hexA(C.muted,0.5);c.beginPath();c.moveTo(G.L,ym);c.lineTo(G.L+G.w,ym);c.stroke();
+  for(let q=1;q<8;q++){const X=G.L+q*G.w/8;c.strokeStyle=C.grid;c.beginPath();c.moveTo(X,y0);c.lineTo(X,y0+h);c.stroke();}
+  const curve=(f,col,lw,dash)=>{c.strokeStyle=col;c.lineWidth=lw;c.setLineDash(dash||[]);c.beginPath();for(let px=0;px<=G.w;px+=2){const v=f(px/G.sx),Y=ym-v*sc;px?c.lineTo(G.L+px,Y):c.moveTo(G.L+px,Y);}c.stroke();c.setLineDash([]);};
+  const nm=Math.abs(main.a)||1;
+  // elektrische Kraft q·E1 auf die schwingende Sorte (zeigt bei allen Fällen vom Dichtemaximum weg)
+  curve(x=>main.q*S.Ec*Math.cos(TAU*(x-tv))/(Math.abs(S.Ec)||1),C.E,1.8);
+  S.sp.forEach((s,si)=>{if(si===S.main)return;curve(x=>s.a/nm*Math.sin(TAU*(x-tv)),C.sec,2,[6,4]);});
+  curve(x=>main.a/nm*Math.sin(TAU*(x-tv)),C.ink,2.2);
+  {const who=S.M.grp==='e'?'Elektronen':'Ionen',lab=`Dichtestörung n_1/n_0 der ${who} (schwarz) · elektrische Kraft F_E auf die ${who} (violett, eigener Maßstab)`;c.textBaseline='top';c.fillStyle=hexA(C.stage,0.85);const tw=rt(c,lab,-9999,0,'left',11);c.fillRect(G.L+2,y0+2,tw+8,16);c.fillStyle=C.muted;rt(c,lab,G.L+6,y0+4,'left',11);}
+  c.textBaseline='top';c.font=`11px ${C.mono}`;c.textAlign='center';
+  const XL=['0','0,25','0,5','0,75','1','1,25','1,5','1,75','2'];
+  for(let q=0;q<=8;q++){c.fillStyle=C.muted;c.textAlign=q===0?'left':q===8?'right':'center';c.fillText(XL[q],G.L+q*G.w/8,y0+h+4);}c.textAlign='center';
+  rt(c,'x/λ',G.L+G.w,y0+h+17,'right',11);
+}
+// Teilchen per Klick auswählen
+$('#main').addEventListener('pointerdown',e=>{const r=e.currentTarget.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  let best=null,bd=14*14;for(const h of hits){const d=(h.X-x)**2+(h.Y-y)**2;if(d<bd){bd=d;best=h;}}
+  if(best){sel={si:best.si,i:best.i,j:best.j};draw();}});
+
+/* ===== Legende ===== */
+function dotSvg(col,r=4,ring){return `<svg width="14" height="14" aria-hidden="true"><circle cx="7" cy="7" r="${r}" fill="${ring?'none':col}" stroke="${col}" stroke-width="${ring?2:0}"/></svg>`;}
+function lineSvg(col,dash,w=2){return `<svg width="24" height="10" aria-hidden="true"><line x1="1" y1="5" x2="23" y2="5" stroke="${col}" stroke-width="${w}" ${dash?`stroke-dasharray="${dash}"`:''}/></svg>`;}
+function arrSvg(col,dash){return `<svg width="26" height="10" aria-hidden="true"><line x1="1" y1="5" x2="19" y2="5" stroke="${col}" stroke-width="2.2" ${dash?`stroke-dasharray="${dash}"`:''}/><path d="M25 5 L17 1 L17 9 Z" fill="${col}"/></svg>`;}
+function buildLegend(){const m=P.mode,g=MODES[m].grp,items=[];
+  const mainName=g==='e'?'Elektronen':'Ionen';
+  items.push([dotSvg('var(--ink)',2.6),mainName]);
+  if(m==='iB0'||m==='ipar')items.push([dotSvg('var(--c-sec)',2.2),'Elektronen (Boltzmann)']);
+  if(m==='ilh')items.push([dotSvg('var(--c-sec)',2.2),'Elektronen']);
+  items.push([dotSvg('var(--c-hl)',4.4),'hervorgehoben, + Ruhelage'],[lineSvg('var(--c-hl)','4 3',1.4),'Bahn'],[dotSvg('var(--accent)',6,true),'ausgewählt']);
+  items.push([`<svg width="40" height="10" aria-hidden="true"><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="var(--c-neg)" stop-opacity=".5"/><stop offset=".5" stop-color="var(--stage)"/><stop offset="1" stop-color="var(--c-pos)" stop-opacity=".5"/></linearGradient></defs><rect x="0" y="0" width="40" height="10" fill="url(#lg)" stroke="var(--line)"/></svg>`,`Dichte der ${mainName}: blau Mangel, rot Überschuss`]);
+  items.push([arrSvg('var(--c-E)'),'elektrische Kraft F<sub>E</sub>']);
+  if(MODES[m].B==='perp')items.push([arrSvg('var(--c-B)'),'Lorentzkraft F<sub>B</sub>']);
+  if((g==='e'&&P.warm)||(g==='i'&&m!=='ilh'))items.push([arrSvg('var(--c-P)'),'Druckkraft F<sub>p</sub>']);
+  items.push([arrSvg('var(--ink)','4 3'),'Summe m·a']);
+  $('#legend').innerHTML=items.map(([s,t])=>`<span>${s}<em>${t}</em></span>`).join('');}
+
+/* ===== Dispersionsdiagramm ===== */
+let chartL=null,dragging=false;
+function chartSpec(){const m=P.mode,g=MODES[m].grp;
+  if(g==='e'){const kM=0.6,warmF=k=>Math.sqrt(1+3*k*k+(m==='eperp'?P.oc*P.oc:0)),coldF=k=>Math.sqrt(1+(m==='eperp'?P.oc*P.oc:0));
+    const curves=[{f:k=>omegaOf(P,m,k),col:C.ink,lw:2.4}];
+    curves.push(P.warm?{f:coldF,col:C.muted,lw:1.2,dash:[5,4],lab:'T_e = 0'}:{f:warmF,col:C.muted,lw:1.2,dash:[5,4],lab:'mit Druck'});
+    const hl=[{y:1,lab:'ω_{pe}'}];if(m==='eperp'&&P.oc>0)hl.push({y:P.oc,lab:'ω_{ce}'});
+    const yM=1.15*Math.max(warmF(kM),P.oc,1.05);
+    return {xmin:0,xmax:kM,ymax:yM,xlab:'Wellenzahl kλ_D',ylab:'ω/ω_{pe}',curves,hl,pt:[P.ke,S.w],set:x=>{P.ke=Math.round(Math.min(0.5,Math.max(0.02,x))*100)/100;},
+      note:m==='eperp'?`Obere Hybride: ω = ${num(S.w)} ω<sub>pe</sub> liegt über ω<sub>pe</sub> und über ω<sub>ce</sub> = ${num(P.oc)} ω<sub>pe</sub>.`+(P.warm?'':' Ohne Druck ist die Kurve flach: v<sub>gr</sub> = 0.')
+        :(P.warm?`Bohm-Gross: ω² = ω<sub>pe</sub>² + 3k²v<sub>th</sub>². Gestrichelt: kaltes Plasma.`:'Ohne Druck schwingt jedes Volumen mit ω<sub>pe</sub>, unabhängig von k. Gestrichelt: mit Elektronendruck (Bohm-Gross).')};}
+  if(m!=='ilh'){const kM=3.2,ia=k=>Math.sqrt(k*k/(1+k*k)+3*k*k*P.ti);
+    const curves=[{f:k=>omegaOf(P,m,k),col:C.ink,lw:2.4}];
+    if(m==='ieic')curves.push({f:ia,col:C.muted,lw:1.2,dash:[5,4],lab:'Ionenschall'});
+    curves.push({f:k=>k*Math.sqrt(1+3*P.ti),col:hexA(C.muted,0.8),lw:1,dash:[2,3],lab:'ω = k c_s'+(P.ti>0?'√(1+3T_i/T_e)':'')});
+    const hl=[{y:1,lab:'ω_{pi}'}];if(m==='ieic'&&P.oci>0)hl.push({y:P.oci,lab:'Ω_c'});
+    const yM=1.15*Math.max(omegaOf(P,m,kM),1.05,P.oci*(m==='ieic'?1:0));
+    return {xmin:0,xmax:kM,ymax:yM,xlab:'Wellenzahl kλ_D',ylab:'ω/ω_{pi}',curves,hl,pt:[P.ki,S.w],set:x=>{P.ki=Math.round(Math.min(3,Math.max(0.05,x))*20)/20;},
+      note:m==='ieic'?`Ionenzyklotronwelle: ω² = Ω<sub>c</sub>² + (Ionenschall)². Für k → 0 bleibt ω = Ω<sub>c</sub>.`:`Für kλ<sub>D</sub> ≪ 1 läuft die Welle wie Schall mit c<sub>s</sub>, für kλ<sub>D</sub> ≫ 1 sättigt ω bei ω<sub>pi</sub>`+(P.ti>0?' (mit Ionendruck steigt ω weiter an).':'.')};}
+  const sq=Math.sqrt(P.mu);
+  return {log:true,xmin:0.05,xmax:20,ymax:1.25,xlab:'Dichte ω_{pe}/ω_{ce}',ylab:'ω/√(ω_{ce}Ω_c)',
+    curves:[{f:r=>lhRoots(P.mu,r).lo*sq,col:C.ink,lw:2.4},{f:r=>r,col:C.muted,lw:1.2,dash:[5,4],lab:'ω = ω_{pi}'}],
+    hl:[{y:1,lab:'√(ω_{ce}Ω_c)'},{y:1/sq,lab:'Ω_c'}],pt:[P.r,S.w*sq],set:x=>{P.r=+Math.min(20,Math.max(0.05,x)).toPrecision(3);},
+    note:`Untere Hybridfrequenz gegen die Dichte (bei festem B<sub>0</sub>): dünnes Plasma ω ≈ ω<sub>pi</sub>, dichtes Plasma ω → √(ω<sub>ce</sub>Ω<sub>c</sub>). Obere Wurzel derselben Gleichung: ω = ${num(S.hi)} ω<sub>ce</sub> (obere Hybride).`};}
+function drawDisp(){if(!S)return;readColors();const cv=$('#disp'),{c,W,H}=ctxOf(cv),sp=chartSpec();
+  const L=56,R=16,T=12,B=38,w=W-L-R,h=H-T-B;
+  const X=sp.log?x=>L+Math.log(x/sp.xmin)/Math.log(sp.xmax/sp.xmin)*w:x=>L+(x-sp.xmin)/(sp.xmax-sp.xmin)*w;
+  const Xi=sp.log?px=>sp.xmin*Math.pow(sp.xmax/sp.xmin,(px-L)/w):px=>sp.xmin+(px-L)/w*(sp.xmax-sp.xmin);
+  const Y=v=>T+h-v/sp.ymax*h;chartL={Xi,set:sp.set};
+  c.font=`11px ${C.mono}`;c.textBaseline='middle';c.textAlign='right';
+  const ty=ticks(0,sp.ymax,5);for(const v of ty.v){const yy=Y(v);c.strokeStyle=v===0?C.muted:C.grid;c.lineWidth=1;c.beginPath();c.moveTo(L,yy);c.lineTo(L+w,yy);c.stroke();c.fillStyle=C.muted;c.fillText(tl(v,ty.st),L-6,yy);}
+  c.textAlign='center';c.textBaseline='top';
+  const xt=sp.log?[0.05,0.1,0.2,0.5,1,2,5,10,20].map(v=>({v,s:NF(v<0.1?2:v<1?1:0).format(v)})):ticks(sp.xmin,sp.xmax,8).v.map(v=>({v,s:tl(v,0.5)}));
+  for(const t of xt){const xx=X(t.v);c.strokeStyle=C.grid;c.beginPath();c.moveTo(xx,T);c.lineTo(xx,T+h);c.stroke();c.fillStyle=C.muted;c.fillText(t.s,xx,T+h+4);}
+  c.strokeStyle=C.line;c.strokeRect(L+0.5,T+0.5,w-1,h-1);c.fillStyle=C.muted;rt(c,sp.xlab,L+w/2,T+h+21,'center',11);
+  c.save();c.translate(14,T+h/2);c.rotate(-Math.PI/2);c.textBaseline='middle';rt(c,sp.ylab,0,0,'center',11);c.restore();
+  c.save();c.beginPath();c.rect(L,T,w,h);c.clip();
+  for(const l of sp.hl){const yy=Y(l.y);c.strokeStyle=C.muted;c.lineWidth=1;c.setLineDash([5,4]);c.beginPath();c.moveTo(L,yy);c.lineTo(L+w,yy);c.stroke();c.setLineDash([]);c.fillStyle=C.muted;c.textBaseline='bottom';rt(c,l.lab,L+6,yy-2,'left',11);}
+  for(const cu of sp.curves.slice().reverse()){c.strokeStyle=cu.col;c.lineWidth=cu.lw;c.setLineDash(cu.dash||[]);c.beginPath();let lastIn=null;
+    for(let i=0;i<=300;i++){const px=L+w*i/300,x=Xi(px),v=cu.f(x),yy=Y(v);i?c.lineTo(px,yy):c.moveTo(px,yy);if(v<sp.ymax*0.92&&v>0)lastIn=[px,yy];}
+    c.stroke();c.setLineDash([]);
+    if(cu.lab&&lastIn){c.fillStyle=cu.col===C.ink?C.ink:C.muted;c.textBaseline='bottom';rt(c,cu.lab,Math.min(lastIn[0],L+w-4)-4,lastIn[1]-3,'right',11);}}
+  const px=X(sp.pt[0]),py=Y(sp.pt[1]);c.fillStyle=C.accent;c.strokeStyle=C.stage;c.lineWidth=2;c.beginPath();c.arc(px,py,6,0,TAU);c.fill();c.stroke();
+  c.restore();
+  $('#dispNote').innerHTML=sp.note;
+  $('#chartTitle').textContent=P.mode==='ilh'?'Frequenz und Dichte':'Dispersionsdiagramm';}
+const dcv=$('#disp');
+const setFromPx=px=>{if(!chartL)return;chartL.set(chartL.Xi(px));sync();changed();};
+dcv.addEventListener('pointerdown',e=>{dragging=true;dcv.setPointerCapture(e.pointerId);setFromPx(e.clientX-dcv.getBoundingClientRect().left);});
+dcv.addEventListener('pointermove',e=>{if(dragging)setFromPx(e.clientX-dcv.getBoundingClientRect().left);});
+['pointerup','pointercancel'].forEach(ev=>dcv.addEventListener(ev,()=>{dragging=false;}));
+dcv.addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();const d=e.key==='ArrowRight'?1:-1;
+  const m=P.mode,g=MODES[m].grp;const id=g==='e'?'#p-ke':m==='ilh'?'#p-r':'#p-ki';const inp=$(id);d>0?inp.stepUp():inp.stepDown();inp.dispatchEvent(new Event('input'));});
+
+/* ===== Kenngrößen ===== */
+function updateTable(){const m=P.mode,g=MODES[m].grp,rows=[],main=S.sp[S.main],sd=dispScale(),kA=TAU*Math.abs(main.a)*sd;
+  const ell=s=>num(Math.abs(s.b/s.a),3);
+  if(g==='e'){
+    rows.push(['Kreisfrequenz ω/ω<sub>pe</sub>',num(S.w,4)]);
+    if(m==='eperp')rows.push(['ω/ω<sub>ce</sub>',P.oc>0?num(S.w/P.oc,4):'∞'],['Ellipse ξ<sub>y</sub>/ξ<sub>x</sub> = ω<sub>ce</sub>/ω',ell(main)],['Umlaufsinn (B<sub>0</sub> zum Betrachter)',P.oc>0?'gegen den Uhrzeiger':'—, linear']);
+    rows.push(['Phasengeschw. v<sub>ph</sub>/v<sub>th</sub>',P.warm?num(S.vph):'beliebig (ω/k)'],['Gruppengeschw. v<sub>gr</sub>/v<sub>th</sub>',num(S.vgr)]);
+  }else if(m!=='ilh'){
+    rows.push(['Kreisfrequenz ω/ω<sub>pi</sub>',num(S.w,4)]);
+    if(m==='ieic')rows.push(['ω/Ω<sub>c</sub>',P.oci>0?num(S.w/P.oci,4):'∞'],['Ellipse ξ<sub>y</sub>/ξ<sub>x</sub> = Ω<sub>c</sub>/ω',ell(main)],['Umlaufsinn der Ionen',P.oci>0?'im Uhrzeigersinn':'—, linear']);
+    rows.push(['Phasengeschw. v<sub>ph</sub>/c<sub>s</sub>',num(S.vph)],['Gruppengeschw. v<sub>gr</sub>/c<sub>s</sub>',num(S.vgr)]);
+    rows.push(['n<sub>e,1</sub>/n<sub>i,1</sub> = 1/(1 + k²λ<sub>D</sub>²)',num(S.sp[1].a,3)]);
+  }else{const sq=Math.sqrt(P.mu),e=S.sp[1],i=S.sp[0];
+    rows.push(['ω<sub>LH</sub>/√(ω<sub>ce</sub>Ω<sub>c</sub>)',num(S.w*sq,4)],['ω<sub>LH</sub>/Ω<sub>c</sub>',num(S.w*P.mu,4)],['ω<sub>LH</sub>/ω<sub>pi</sub>',num(S.w/(P.r/sq),4)],
+      ['Ionen: ξ<sub>y</sub>/ξ<sub>x</sub> = Ω<sub>c</sub>/ω',ell(i)],['Elektronen: ξ<sub>y</sub>/ξ<sub>x</sub> = ω<sub>ce</sub>/ω',num(Math.abs(e.b/e.a),3)],
+      ['ξ<sub>e,x</sub>/ξ<sub>i,x</sub>',num(e.a/i.a,4)],['obere Wurzel ω<sub>uh</sub>/ω<sub>ce</sub>',num(S.hi,4)]);}
+  rows.push(['Dichteamplitude kA im Bild',`<span class="${kA>0.4?'warn':''}">${num(kA,2)}</span>`]);
+  $('#numtab').innerHTML='<tbody>'+rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')+'</tbody>';
+  $('#numNote').innerHTML=(kA>0.4?'<span class="warn">kA ist nicht klein: Die Darstellung übertreibt stark.</span> ':'')+'Die lineare Theorie gilt nur für kA ≪ 1; das Bild ist zur Anschauung übertrieben. '+
+    (m==='ilh'&&P.mu>=400?'Bei großem M/m ist die Ionenbewegung im Bild winzig, weil die Elektronen in y rund √(M/m)-mal weiter ausschlagen.':'');}
+
+/* ===== Erklärtexte (Formeln in $…$) ===== */
+const R=String.raw;
+const GEOM=(B,eic)=>{
+  const ax=`<line x1="40" y1="120" x2="270" y2="120" stroke="var(--ink)" stroke-width="1.5" marker-end="url(#ah)"/><line x1="40" y1="120" x2="40" y2="22" stroke="var(--ink)" stroke-width="1.5" marker-end="url(#ah)"/>
+    <text x="276" y="125">x</text><text x="34" y="16">y</text>`;
+  const kE=`<line x1="110" y1="92" x2="200" y2="92" stroke="var(--accent)" stroke-width="2.4" marker-end="url(#ahA)"/><text x="206" y="97" fill="var(--accent)" style="fill:var(--accent)">k</text>
+    <line x1="112" y1="62" x2="198" y2="62" stroke="var(--c-E)" stroke-width="2.4" marker-end="url(#ahE)" marker-start="url(#ahEs)"/><text x="206" y="67" style="fill:var(--c-E)">E₁</text><text class="u" x="104" y="50">E₁ schwingt längs x</text>`;
+  let b='';
+  if(B==='perp')b=`<circle cx="40" cy="120" r="11" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.6"/><circle cx="40" cy="120" r="3" fill="var(--ink)"/><text x="54" y="146">B₀</text><text class="u" x="76" y="146">∥ z, aus der Ebene heraus</text>${eic?'<text class="u" x="76" y="160">k hat eine kleine z-Komponente</text>':''}`;
+  else if(B==='par')b=`<line x1="60" y1="140" x2="170" y2="140" stroke="var(--ink)" stroke-width="2" marker-end="url(#ah)"/><text x="176" y="145">B₀</text><text class="u" x="200" y="145">∥ k</text>`;
+  else b=`<text x="60" y="146">B₀</text><text class="u" x="82" y="146">= 0</text>`;
+  return `<svg class="geom" viewBox="0 0 300 166" role="img" aria-label="Geometrie: k und E1 in x-Richtung, Magnetfeld ${B==='perp'?'in z-Richtung aus der Ebene heraus':B==='par'?'parallel zu k':'null'}"><defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--ink)"/></marker>
+    <marker id="ahA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--accent)"/></marker>
+    <marker id="ahE" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0 L10 5 L0 10 Z" fill="var(--c-E)"/></marker>
+    <marker id="ahEs" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M10 0 L0 5 L10 10 Z" fill="var(--c-E)"/></marker></defs>${ax}${kE}${b}</svg>`;};
+const TEXTS={
+lang:{h:'Plasmaschwingung und Langmuir-Welle',body:()=>R`
+<p>Verschiebt man die Elektronen eines Plasmabereichs gegen die Ionen, entsteht eine Raumladung. Ihr Feld zieht die Elektronen zurück, sie schießen über die Ruhelage hinaus und schwingen. Ohne Magnetfeld, und ebenso mit einem Magnetfeld parallel zu $\v{k}$, bewegt sich dabei jedes Elektron nur entlang $\v{k}$.</p>
+${GEOM(MODES[P.mode].B)}
+<p>Annahmen: Die Ionen ruhen als homogener positiver Hintergrund der Dichte $n_0$. $e$ ist die Elementarladung, $m$ die Elektronenmasse, $ε_0$ die elektrische Feldkonstante. Störgrößen tragen den Index 1: $n_{e,1}$ ist die Dichtestörung der Elektronen, $E_1$ das Störfeld, $ξ_x$ die Auslenkung eines Elektrons aus seiner Ruhelage $x_0$.</p>
+<h4>In einfachen Worten: eine Feder</h4>
+<p>Die Raumladung wirkt auf jedes Elektron wie eine Feder mit der Federkonstante $mω_{pe}^2$. Sie hängt nicht von der Wellenlänge ab: Ohne Temperatur schwingt jedes Volumen für sich mit derselben Frequenz. Das laufende Muster entsteht nur, weil benachbarte Elektronen mit der festen Phasenverschiebung $kx_0$ schwingen, wie bei einer La-Ola-Welle im Stadion. Mit Temperatur kommt der Elektronendruck als zweite Feder hinzu. Ihre Federkonstante wächst mit $k^2$: Kurze Wellen sind steifer.</p>`},
+uh:{h:'Obere Hybridschwingung: Elektronenwelle senkrecht zu B₀',body:()=>R`
+<p>Gegenüber der Plasmaschwingung ist nur eines neu: ein statisches Magnetfeld $\v{B}_0 = B_0\,\hat{z}$ senkrecht zu $\v{k}$. Die Welle bleibt elektrostatisch und longitudinal ($\v{E}_1 ∥ \v{k}$), aber die Lorentzkraft lenkt die schwingenden Elektronen seitlich ab. Aus der geradlinigen Schwingung wird eine Ellipse.</p>
+${GEOM('perp')}
+<p>Annahmen: kaltes Elektronenplasma ($T_e = 0$), die Ionen ruhen als homogener Hintergrund der Dichte $n_0$, lineare Näherung. $e$ Elementarladung, $m$ Elektronenmasse, $ε_0$ Feldkonstante; $n_{e,1}$ Dichtestörung, $E_1$ Störfeld, $ξ_x, ξ_y$ Auslenkung eines Elektrons aus seiner Ruhelage $(x_0, y_0)$.</p>
+<h4>In einfachen Worten: zwei Federn statt einer</h4>
+<p>Die Raumladung zieht jedes Elektron in $x$ zurück (Federkonstante $mω_{pe}^2$). Die Lorentzkraft wirkt wie eine zweite Feder: Läuft ein Elektron nach rechts, wird es nach oben abgelenkt; die so gewonnene Geschwindigkeit in $y$ erzeugt wieder eine Lorentzkraft, die nach links zurückdrückt (Federkonstante $mω_{ce}^2$). Zwei Federn parallel addieren sich: $ω^2 = ω_{pe}^2 + ω_{ce}^2$. Die Frequenz liegt über beiden Einzelfrequenzen.</p>`},
+ia:{h:'Ionenschallwelle',body:()=>R`
+<p>Jetzt schwingen die Ionen (Masse $M$, Ladung $+e$). Die Elektronen sind so leicht, dass sie jedem Potential sofort folgen. Sie schirmen die Ladung der Ionen fast ab. Übrig bleibt eine Welle wie Schall: Die Ionen liefern die Trägheit, der Druck der heißen Elektronen die Rückstellkraft. Ohne Magnetfeld und mit $\v{B}_0 ∥ \v{k}$ bewegen sich beide Sorten nur entlang $\v{k}$.</p>
+${GEOM(MODES[P.mode].B)}
+<p>Größen: $n_0$ Gleichgewichtsdichte, $n_{i,1}$, $n_{e,1}$ Dichtestörungen, $Φ_1$ Störpotential, $T_e$, $T_i$ Temperaturen, $k_B$ Boltzmann-Konstante. Daraus: Debye-Länge $λ_D = \s{ε_0k_BT_e/(n_0e^2)}$, Ionenschallgeschwindigkeit $c_s = \s{k_BT_e/M}$, Ionenplasmafrequenz $ω_{pi} = \s{n_0e^2/(ε_0M)} = c_s/λ_D$.</p>
+<h4>In einfachen Worten</h4>
+<p>Wo sich Ionen ballen, entsteht ein positives Potential. Die Elektronen strömen hinein und gleichen die Ladung fast aus (türkise Punkte, sie laufen beinahe mit den Ionen mit). Der Rest des Feldes ist gerade so groß, dass er die Elektronen gegen ihren eigenen Druck festhält. Über dieses Feld überträgt sich der Elektronendruck auf die Ionen: Die Elektronen sind die Feder, die Ionen die Masse.</p>`},
+eic:{h:'Elektrostatische Ionenzyklotronwelle',body:()=>R`
+<p>Jetzt steht $\v{B}_0$ fast senkrecht auf $\v{k}$. Die Ionen laufen auf Ellipsen, wie die Elektronen bei der oberen Hybride, aber im Uhrzeigersinn, weil sie positiv geladen sind. Wichtig ist das „fast“: Eine kleine Komponente $k_z$ entlang $\v{B}_0$ erlaubt den Elektronen, entlang der Feldlinien zu fließen. Damit bleiben sie Boltzmann-verteilt wie beim Ionenschall. Diese Bewegung läuft aus der Bildebene heraus und wird nicht gezeichnet.</p>
+${GEOM('perp',true)}
+<p>Größen wie beim Ionenschall ($M$, $n_0$, $T_e$, $T_i$, $λ_D$, $c_s$, $ω_{pi}$), dazu die Ionen-Zyklotronfrequenz $Ω_c = eB_0/M$.</p>
+<h4>In einfachen Worten: wieder zwei Federn</h4>
+<p>Die Ionen spüren den Elektronendruck (über das abgeschirmte Feld, Federkonstante $∝ k^2c_s^2$) und die Lorentzkraft (Federkonstante $∝ Ω_c^2$). Beide addieren sich, genau wie bei der oberen Hybride.</p>`},
+lh:{h:'Untere Hybridschwingung',body:()=>R`
+<p>Steht $\v{k}$ exakt senkrecht auf $\v{B}_0$, können die Elektronen nicht entlang der Feldlinien ausweichen. Sie sind stark magnetisiert ($ω ≪ ω_{ce}$) und reagieren auf das Feld $E_1$ vor allem mit einer $\v{E}×\v{B}$-Drift in $y$-Richtung. Die schweren Ionen sind kaum magnetisiert ($ω ≫ Ω_c$) und schwingen fast geradlinig in $x$. Beide Sorten bewegen sich in $x$ beinahe gleich weit, nur der kleine Unterschied erzeugt das Feld.</p>
+${GEOM('perp')}
+<p>Größen: $m$, $M$ Elektronen- und Ionenmasse, $ω_{ce} = eB_0/m$ und $Ω_c = eB_0/M$ die Zyklotronfrequenzen, $ω_{pe}$, $ω_{pi}$ die Plasmafrequenzen. Kalte Teilchen, lineare Näherung. Die Animation verwendet ein wählbares, meist künstlich kleines Massenverhältnis $M/m$, damit beide Bewegungen gleichzeitig sichtbar sind.</p>
+<h4>In einfachen Worten</h4>
+<p>Die Ionen schwingen in $x$ und bauen dabei Raumladung auf. Die Elektronen würden sie gern sofort ausgleichen, können sich aber quer zu $\v{B}_0$ nur über die Polarisationsdrift bewegen. Deren Beweglichkeit ist begrenzt, und das bestimmt die Frequenz. Im dichten Plasma liegt sie beim geometrischen Mittel $\s{ω_{ce}Ω_c}$ der beiden Zyklotronfrequenzen.</p>`}
+};
+function setText(){const T=TEXTS[MODES[P.mode].txt];
+  $('#text').innerHTML=`<h3>${T.h}</h3>`+fmt(T.body());}
+
+/* ===== Status ===== */
+function statusText(){const m=P.mode,g=MODES[m].grp;
+  $('#tm').textContent='t = '+NF(3).format(S.tau).replace('-','−')+' T';
+  let s;
+  if(g==='e')s=`<b>ω = ${num(S.w,4)} ω<sub>pe</sub></b>`+(m==='eperp'&&P.oc>0?` = ${num(S.w/P.oc,3)} ω<sub>ce</sub>`:'');
+  else if(m==='ilh')s=`<b>ω = ${num(S.w*P.mu,4)} Ω<sub>c</sub></b> = ${num(S.w,3)} ω<sub>ce</sub>`;
+  else s=`<b>ω = ${num(S.w,4)} ω<sub>pi</sub></b>`+(m==='ieic'&&P.oci>0?` = ${num(S.w/P.oci,3)} Ω<sub>c</sub>`:'');
+  $('#ph').innerHTML=s+' · die Animation zeigt jede Periode gleich lang';}
+
+/* ===== Schleife ===== */
+let lastTs=0;
+function frame(ts){const dt=lastTs?Math.min(0.05,(ts-lastTs)/1000):0;lastTs=ts;
+  if(running&&S){tau+=tempo*dt;S.tau=tau;draw();}
+  requestAnimationFrame(frame);}
+const _draw=draw;draw=function(){if(!S)return;statusText();_draw();};
+
+function resize(){dpr=Math.min(2,window.devicePixelRatio||1);layout();draw();drawDisp();}
+new ResizeObserver(resize).observe($('.plotbox'));new ResizeObserver(()=>drawDisp()).observe($('#disp').parentElement);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{draw();drawDisp();});
+new MutationObserver(()=>{draw();drawDisp();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+$('#runTest').addEventListener('click',()=>{const r=selfTest();$('#testOut').hidden=false;$('#testOut').textContent=r.text;});
+
+{const mm=/mode=(\w+)/.exec(location.search);if(mm&&MODES[mm[1]])P.mode=mm[1];}
+readColors();buildControls();setTempo(0.3);sync();changed(true);layout();setRunning(true);
+requestAnimationFrame(frame);
+if(location.search.includes('selftest')){const r=selfTest();document.title=r.pass?'SELFTEST PASS':'SELFTEST FAIL';
+  const pre=$('#testOut');pre.hidden=false;pre.textContent=r.text;document.querySelector('details.model').open=true;}
+</script>
+
+</body>
+</html>
