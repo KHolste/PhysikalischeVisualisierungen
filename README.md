@@ -10,11 +10,19 @@ Jede App ist eine einzelne, eigenständige HTML-Datei ohne externe Abhängigkeit
 | [`driftlabor/`](driftlabor/) | **Driftlabor** – Einzelteilchenbewegung und Driften (E×B, ∇B, Krümmung u. a.) |
 | [`debye/`](debye/) | **Debye-Labor** – Abschirmung im Plasma: 1D-Zwei-Fluid-Simulation mit Debye-Hückel-Vergleich |
 | [`plasmawave/`](plasmawave/) | **Plasmaspiegel** – EM-Welle trifft auf ein Plasma: 1D-FDTD-Simulation von Reflexion, Eindringen und Transmission (Cutoff bei der Plasmafrequenz) |
+| [`wellenpaket/`](wellenpaket/) | **Wellenpaketlabor** – Phasen- und Gruppengeschwindigkeit: Schwebung zweier Wellen und Wellenpaket, exakt aus der Dispersionsrelation überlagert (Vakuum, EM-Welle im Plasma, Langmuir-, Ionenschall- und Whistlerwelle), Marker auf Wellenberg und Einhüllender, Kamera ruhend oder mitfahrend mit v<sub>gr</sub> bzw. v<sub>ph</sub>, Raum-Zeit-Diagramm, Dispersionsdiagramm mit Sekante und Tangente, v(k), Zerfließen und Linearisierung, Umrechnung in SI-Einheiten |
+| [`ionenakustik/`](ionenakustik/) | **Ionenakustikwelle messen** – virtuelles Experiment nach Gekelman et al.: Gitterantenne und verschiebbare Langmuir-Sonde im Argonplasma, Signalwege zum Oszilloskop, Phasenversatz an festem Ort, Vergleich gespeicherter und aktueller Sondenkurve bei festem Trigger, Wellenlänge aus Zeitcursorn (Δz/λ = Δt/T), Messpaare bei mehreren Frequenzen als ω(k)-Dispersionsdiagramm mit zuschaltbarer Theorie (kalte Ionen, Boltzmann-Elektronen), eingebauter Funktionstest |
 | [`eswellen/`](eswellen/) | **Elektrostatische Wellen** – Elektronen- und Ionenwellen mit und ohne Magnetfeld im Teilchenbild: Plasmaschwingung und Langmuir-Welle, obere Hybride (Ellipsenbahnen gegen den Uhrzeigersinn, ω² = ω<sub>pe</sub>² + ω<sub>ce</sub>²), Ionenschall mit Boltzmann-Elektronen, elektrostatische Ionenzyklotronwelle, untere Hybride (E×B-Drift der Elektronen, exakte Dispersionsrelation); Dichte als Farbhintergrund, E<sub>1</sub>-Pfeile, Kraftpfeile (elektrisch, Lorentz, Druck) und Spur am gewählten Teilchen, Dispersionsdiagramm, Erklärtext, eingebauter Funktionstest |
 | [`plasmakarte/`](plasmakarte/) | **Plasma-Landkarte** – Dichte-Temperatur-Karte idealer, nicht-idealer und entarteter Plasmen mit Teilchenbild, Längenvergleich und Beispielen vom Sonnenwind bis zum Weißen Zwerg |
 | [`kopplung/`](kopplung/) | **Kopplungslabor** – stark gekoppelte Plasmen: 2D-Molekulardynamik geladener Teilchen (Yukawa) vom Gas über die Flüssigkeit zum Coulomb-Kristall, mit Paarkorrelation g(r), Phasendiagramm und Umrechnung auf Staubplasma, Ionenfalle und Elektronen auf Helium |
 | [`entartung/`](entartung/) | **Entartungslabor** – das Elektronengas vom klassischen bis zum entarteten Grenzfall: Fermi-Kugel im Impulsraum, Fermi-Dirac gegen Maxwell-Boltzmann, Entartungsdruck, Debye- und Thomas-Fermi-Abschirmung, Masse-Radius-Beziehung weißer Zwerge mit Chandrasekhar-Grenze |
 | [`ionisation/`](ionisation/) | **Ionisationslabor** – wann ein Gas zum Plasma wird: Saha-Gleichung für H, He, Na und Ar, Dichte-Temperatur-Karte des Ionisationsgrads, Kontinuumsabsenkung und Druckionisation, optional entartete Elektronen, Teilchenbild und Energieniveaus |
+
+## Relativität
+
+| Ordner | Inhalt |
+|---|---|
+| [`lichtfleck/`](lichtfleck/) | **Lichtfleck-Labor** – ein Laserpointer im Mittelpunkt eines kreisförmigen Schirms schwenkt mit einstellbarer Winkelgeschwindigkeit um den Winkel α von A nach B; jede Lichtportion läuft radial mit c, der Fleck folgt der Zielrichtung um R/c verzögert und wandert mit v = ωR, auch schneller als c; gekrümmter (spiralförmiger) Strahl, Nachlaufwinkel ωR/c, Lichtsignal von A entlang der Sehne als Vergleich, Weg-Zeit-Diagramm, bewegter Beobachter (Lorentz-Transformation, Minkowski-Diagramm mit Lichtkegel: bei raumartig getrennten Ereignissen leuchtet B für schnelle Beobachter vor A auf), Beispiele vom Hörsaal bis Erde–Mond |
 
 ## Tutorium Raumfahrt
 

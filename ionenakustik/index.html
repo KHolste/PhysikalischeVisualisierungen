@@ -1,0 +1,1019 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ionenakustikwelle messen</title>
+<style>
+html{color-scheme:light}
+body{margin:0}
+[hidden]{display:none!important}
+:root{
+  --bg:#e9edf1; --panel:#fbfcfd; --ink:#14202b; --muted:#566573; --line:#d2dae1; --stage:#ffffff; --grid:#e8edf1; --band:#dde4ea;
+  --accent:#0b6767; --accent-soft:#d9eeec; --on-accent:#ffffff;
+  --c1:#a86a00; --c2:#0a7f93; --warn:#a4460b; --warn-soft:#fbe9dc; --ok:#2c7a3a; --ok-soft:#e2f2e4;
+  --wall:#7d8a96; --copper:#b0662a; --plasma:#7b4fd6;
+  --f-ui:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-head:"IBM Plex Sans Condensed","IBM Plex Sans",system-ui,sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
+  --f-math:"Source Serif 4",Cambria,"Times New Roman",serif;
+  --r:7px;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0b1115; --panel:#121a20; --ink:#e1e8ed; --muted:#8d9eab; --line:#25323c; --stage:#0a0f13; --grid:#18222b; --band:#1c2933;
+    --accent:#47b6ae; --accent-soft:#15302e; --on-accent:#06110f;
+    --c1:#e2a43a; --c2:#3cc3d8; --warn:#f0a066; --warn-soft:#3a2416; --ok:#6cc47a; --ok-soft:#173020;
+    --wall:#71808c; --copper:#d98a4a; --plasma:#a17cff; color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0b1115; --panel:#121a20; --ink:#e1e8ed; --muted:#8d9eab; --line:#25323c; --stage:#0a0f13; --grid:#18222b; --band:#1c2933;
+  --accent:#47b6ae; --accent-soft:#15302e; --on-accent:#06110f;
+  --c1:#e2a43a; --c2:#3cc3d8; --warn:#f0a066; --warn-soft:#3a2416; --ok:#6cc47a; --ok-soft:#173020;
+  --wall:#71808c; --copper:#d98a4a; --plasma:#a17cff; color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{background:var(--bg)}
+body{color:var(--ink);font-family:var(--f-ui);font-size:14px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 28px}
+.wrap{max-width:1600px;margin:0 auto}
+header.top{padding-block:16px 12px}
+header.top h1{font-family:var(--f-head);font-weight:600;font-size:26px;line-height:1.2;letter-spacing:.01em;margin:0 0 4px;text-wrap:balance}
+header.top .sub{color:var(--muted);margin:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
+.stage{min-width:0;display:grid;gap:12px;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-areas:"rig scope" "ctl scope" "calc data" "model model" "foot foot";grid-template-rows:auto 1fr auto auto auto;align-items:start}
+.rigbox{grid-area:rig}.ctlbar{grid-area:ctl}.scope{grid-area:scope}.calc{grid-area:calc}.data{grid-area:data}details.model{grid-area:model}.foot{grid-area:foot}
+.hlb{display:flex;gap:6px}.btn.sm{font-size:12px;padding:2px 8px}
+.next{display:flex;gap:10px;align-items:baseline;background:var(--accent-soft);border-left:4px solid var(--accent);border-radius:0 6px 6px 0;padding:8px 12px;margin:0 0 8px;font-size:14.5px;line-height:1.4}
+.next .lbl{font-family:var(--f-head);font-weight:600;font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--accent);white-space:nowrap}
+.mh{font-family:var(--f-head);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:14px 0 4px}
+h2.lab{font-family:var(--f-head);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:0}
+i.v,.v{font-family:var(--f-math);font-style:italic;font-size:1.08em}
+.m{font-family:var(--f-math)}
+.note{font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px;margin-top:12px}
+.src{font-size:12px;color:var(--muted)}
+.src a{color:var(--accent)}
+.fb{border-radius:6px;padding:8px 10px;margin:0 0 10px;font-size:13px}
+.fb.ok{background:var(--ok-soft);border-left:4px solid var(--ok)}
+.fb.warn{background:var(--warn-soft);border-left:4px solid var(--warn)}
+.fb.info{background:var(--band);border-left:4px solid var(--muted)}
+.fb:empty{display:none}
+.btn{font:inherit;font-weight:500;font-size:13px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:6px;padding:5px 10px;cursor:pointer}
+.btn:hover:not(:disabled){border-color:var(--accent)}
+.btn:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent)}
+/* Kammer */
+.rigbox{padding:10px 12px 6px}
+.rigbox .head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;align-items:baseline;margin-bottom:4px}
+.rigbox .head span{font-size:12px;color:var(--muted)}
+svg#rig{width:100%;height:auto;display:block}
+#rig text{font-family:var(--f-ui);font-size:17px;fill:var(--ink)}
+#rig text.mut{fill:var(--muted);font-size:16px}
+#rig text.small{font-size:14.5px;fill:var(--muted)}
+#rig text.mono{font-family:var(--f-mono);font-size:16px}
+#rig text.math{font-family:var(--f-math);font-style:italic;font-size:18px}
+#rig .wallc{fill:none;stroke:var(--wall);stroke-width:5}
+#rig .flange{fill:var(--wall)}
+#rig .axisl{stroke:var(--muted);stroke-width:1;stroke-dasharray:2 5;opacity:.7}
+#rig .tick{stroke:var(--muted);stroke-width:1}
+#rig .box{fill:var(--panel);stroke:var(--muted);stroke-width:1.3}
+#rig .sym{fill:none;stroke:var(--ink);stroke-width:1.6}
+#rig .wire{fill:none;stroke-width:2.2;stroke-linejoin:round;transition:opacity .2s}
+#rig .w1{stroke:var(--c1)}
+#rig .w2{stroke:var(--c2)}
+#rig .dot1{fill:var(--c1)} #rig .dot2{fill:var(--c2)}
+#rig.hl1 .w2,#rig.hl1 .p2{opacity:.18}
+#rig.hl2 .w1,#rig.hl2 .p1{opacity:.18}
+#rig.hl1 .w1,#rig.hl2 .w2{stroke-width:4.5;stroke-dasharray:10 7;animation:flow .9s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-17}}
+@media (prefers-reduced-motion:reduce){#rig.hl1 .w1,#rig.hl2 .w2{animation:none}}
+#rig .zline{stroke:var(--ink);stroke-width:1;stroke-dasharray:3 3}
+#rig .z1line{stroke:var(--muted);stroke-width:1.3;stroke-dasharray:6 4}
+#rig .bracket{fill:none;stroke:var(--ink);stroke-width:1.3}
+/* Steuerleiste */
+.ctlbar{padding:10px 14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 22px;align-items:end}
+.ctl{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ctl .row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.ctl label{font-weight:500}
+.ctl .val{display:flex;align-items:center;gap:5px}
+.ctl .hint{font-size:11.5px;color:var(--muted);line-height:1.35}
+.ctl input[type=number],.readouts input[type=number],.model input[type=number]{font:inherit;font-family:var(--f-mono);font-size:12.5px;width:78px;padding:3px 5px;border:1px solid var(--line);border-radius:5px;background:var(--stage);color:var(--ink);text-align:right}
+input[type=range]{width:100%;accent-color:var(--accent);margin:2px 0}
+input[type=range]:focus-visible,input[type=number]:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+input:disabled{opacity:.5}
+.stp{all:unset;box-sizing:border-box;width:24px;height:24px;display:grid;place-items:center;border:1px solid var(--line);border-radius:5px;cursor:pointer;font-family:var(--f-mono);font-size:14px;line-height:1;color:var(--ink);user-select:none;touch-action:manipulation;flex:none}
+.stp:hover{border-color:var(--accent);color:var(--accent)}
+.stp:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.stp[aria-disabled="true"]{opacity:.4;pointer-events:none}
+.storebox{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.storebox .info{font-size:12px;color:var(--muted);font-family:var(--f-mono)}
+.lock{font-size:11.5px;color:var(--warn)}
+.opts{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px 18px;border-top:1px solid var(--line);padding-top:8px}
+.opts label{display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer;user-select:none}
+.opts input{accent-color:var(--accent)}
+/* Oszilloskop */
+.scope{padding:10px 12px 10px}
+.scope .head{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;margin-bottom:6px}
+.scope .head .set{font-family:var(--f-mono);font-size:12px;color:var(--muted)}
+.scopewrap{position:relative;height:clamp(300px,31vw,470px)}
+.scopewrap canvas{position:absolute;inset:0;width:100%;height:100%;cursor:ew-resize;touch-action:pan-y;border-radius:6px}
+.scopewrap canvas:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:12.5px;color:var(--muted);margin:6px 0 2px}
+.legend .li{display:flex;align-items:center;gap:6px}
+.lab i{text-transform:none}
+.legend svg{flex:none}
+.readouts{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;border-top:1px solid var(--line);padding-top:8px;margin-top:6px;font-size:13px}
+.readouts label{display:flex;align-items:center;gap:5px;font-weight:500}
+.readouts .ro{font-family:var(--f-mono);font-size:12.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.readouts .ro b{font-weight:600}
+.scopeact{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:8px}
+.tblhead{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.kbdtip{font-size:11.5px;color:var(--muted);margin-top:4px}
+kbd{font-family:var(--f-mono);font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:3px;padding:0 4px;background:var(--panel)}
+/* Auswertung */
+.calc{padding:12px 16px}
+.calc .grid{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;align-items:baseline;font-size:14px}
+.calc .grid .k{font-family:var(--f-math);font-size:15.5px;white-space:nowrap}
+.calc .grid .vv{font-family:var(--f-mono);font-size:13px;font-variant-numeric:tabular-nums}
+.calc .grid .c{font-size:12px;color:var(--muted);font-family:var(--f-ui)}
+.formula{font-family:var(--f-math);font-size:18px;line-height:1.6;padding:8px 2px;margin:2px 0 10px;display:flex;flex-wrap:wrap;gap:6px 30px;align-items:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow-x:auto}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;font-size:.92em;line-height:1.15;margin:0 2px}
+.frac>span:first-child{border-bottom:1px solid currentColor;padding:0 3px}
+.frac>span:last-child{padding:0 3px}
+.calc .actions{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-top:10px}
+/* Daten */
+.data{padding:10px 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px 18px}
+.data .tw{overflow-x:auto}
+table.num{border-collapse:collapse;width:100%;font-size:12.5px}
+table.num th,table.num td{padding:4px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+table.num thead th{font-weight:600;font-size:11.5px;color:var(--muted);vertical-align:bottom;line-height:1.25}
+table.num thead tr.grp th{text-align:center;color:var(--ink);font-size:11px;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--line)}
+table.num td{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+table.num td.del{text-align:center}
+table.num td.del button{all:unset;cursor:pointer;color:var(--muted);font-family:var(--f-ui);font-size:18px;line-height:1;padding:0 6px;border-radius:4px}
+table.num td.del button:hover{color:var(--warn)}
+table.num td.del button:focus-visible{outline:2px solid var(--accent)}
+table.num tr.flag td{color:var(--warn)}
+.empty{color:var(--muted);font-size:13px;padding:10px 0}
+.chartwrap{position:relative;height:300px}
+.chartwrap canvas{position:absolute;inset:0;width:100%;height:100%}
+.tip{position:absolute;pointer-events:none;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font-size:12px;box-shadow:0 2px 8px rgba(0,0,0,.15);white-space:nowrap;font-family:var(--f-mono)}
+.charthead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;align-items:center;margin-bottom:4px}
+.charthead label{display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer}
+.charthead input{accent-color:var(--accent)}
+.chartnote{font-size:11.5px;color:var(--muted);margin-top:4px}
+/* Modell */
+details.model{padding:10px 14px}
+details.model summary{cursor:pointer;font-family:var(--f-head);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+details.model .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px 18px;margin:10px 0}
+details.model .mgrid label{display:flex;justify-content:space-between;align-items:center;gap:4px 8px;flex-wrap:wrap;font-size:13px}
+details.model p{margin:6px 0;max-width:90ch}
+details.model .formula{font-size:16px}
+pre.test{font-family:var(--f-mono);font-size:12px;background:var(--stage);border:1px solid var(--line);border-radius:6px;padding:8px 10px;overflow-x:auto;white-space:pre}
+.foot{font-size:12px;color:var(--muted);margin-top:14px;max-width:110ch}
+.foot a{color:var(--accent)}
+@media (max-width:1150px){
+  .stage{grid-template-rows:none;grid-template-columns:minmax(0,1fr);grid-template-areas:"rig" "ctl" "scope" "calc" "data" "model" "foot"}
+  .scopewrap{height:clamp(300px,52vw,440px)}
+}
+@media (max-width:720px){
+  .ctlbar{grid-template-columns:minmax(0,1fr)}
+  .scopewrap{height:300px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <h1>Wie misst man die Wellenlänge einer Ionenakustikwelle?</h1>
+  <p class="sub">Virtuelles Experiment: Frequenz einstellen, zwei Signale auf dem Oszilloskop vergleichen, Sonde verschieben, Wellenlänge bestimmen.</p>
+</header>
+
+<div class="app">
+
+
+<!-- ============ Experiment ============ -->
+<main class="stage">
+  <section class="panel rigbox" aria-label="Aufbau">
+    <div class="head"><h2 class="lab">Plasmakammer · Seitenansicht</h2><span class="hlb"><button class="btn sm" id="hl1" aria-pressed="false">Signalweg Kanal 1</button><button class="btn sm" id="hl2" aria-pressed="false">Signalweg Kanal 2</button></span></div>
+    <svg id="rig" viewBox="0 0 960 425" role="img" aria-labelledby="rigT rigD">
+      <title id="rigT">Seitenansicht der Plasmakammer</title>
+      <desc id="rigD">Links die Gitterantenne, am Funktionsgenerator angeschlossen, der auch Kanal 1 des Oszilloskops speist. Rechts die verschiebbare Langmuir-Sonde, deren Strom über einen Messwiderstand und einen Kondensator auf Kanal 2 geht.</desc>
+      <defs>
+        <linearGradient id="plasmaG" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="var(--plasma)" stop-opacity=".06"/>
+          <stop offset=".5" stop-color="var(--plasma)" stop-opacity=".22"/>
+          <stop offset="1" stop-color="var(--plasma)" stop-opacity=".06"/>
+        </linearGradient>
+        <pattern id="mesh" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M0 0L5 5M5 0L0 5" stroke="var(--copper)" stroke-width=".9"/></pattern>
+        <marker id="arrD" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--muted)"/></marker>
+      </defs>
+      <!-- Plasma und Wand -->
+      <rect x="160" y="48" width="730" height="164" rx="12" fill="url(#plasmaG)"/>
+      <g id="waveG"></g>
+      <rect x="152" y="42" width="746" height="176" rx="16" class="wallc"/>
+      <rect x="144" y="34" width="10" height="192" rx="2" class="flange"/>
+      <rect x="896" y="34" width="10" height="192" rx="2" class="flange"/>
+      <line x1="160" y1="130" x2="890" y2="130" class="axisl"/>
+      <text x="884" y="66" text-anchor="end" class="mut">Argonplasma</text>
+      <text x="884" y="82" text-anchor="end" class="small">Vakuumkammer</text>
+      <!-- Lineal -->
+      <g id="ruler"></g>
+      <!-- Gitterantenne -->
+      <line x1="215" y1="181" x2="215" y2="222" stroke="var(--copper)" stroke-width="3"/>
+      <ellipse cx="215" cy="130" rx="8" ry="51" fill="url(#mesh)" stroke="var(--copper)" stroke-width="2.2"/>
+      <text x="230" y="64" class="mut">Gitterantenne</text>
+      <text x="230" y="79" class="small">Cu-Drahtgewebe, <tspan class="math" style="font-size:12px">z</tspan> = 0</text>
+      <!-- Markierungen z1 / Δz -->
+      <g id="z1G" visibility="hidden">
+        <line id="z1Line" x1="0" y1="112" x2="0" y2="196" class="z1line"/>
+        <text id="z1Txt" x="0" y="107" text-anchor="middle" class="math" style="fill:var(--muted)">z<tspan baseline-shift="sub" font-size="10">1</tspan></text>
+        <path id="dzBr" class="bracket" d=""/>
+        <text id="dzTxt" x="0" y="171" text-anchor="middle" class="mono"></text>
+      </g>
+      <!-- Sonde -->
+      <g id="probe">
+        <line id="zLine" x1="0" y1="136" x2="0" y2="196" class="zline"/>
+        <rect id="shaft" x="0" y="126.5" width="10" height="7" rx="2" fill="var(--wall)"/>
+        <rect id="tip" x="0" y="127.5" width="9" height="5" rx="1.5" fill="var(--ink)"/>
+        <text id="pName" x="0" y="101" text-anchor="middle" class="mut">Langmuir-Sonde (+)</text>
+        <text id="zTxt" x="0" y="118" text-anchor="middle" class="mono"></text>
+      </g>
+      <!-- Funktionsgenerator -->
+      <g>
+        <rect x="14" y="286" width="194" height="84" rx="6" class="box"/>
+        <text x="26" y="308" style="font-weight:600">Funktionsgenerator</text>
+        <path d="M28 342 q8 -22 16 0 t16 0 t16 0" class="sym" stroke="var(--c1)"/>
+        <text id="genF" x="92" y="336" class="mono">75,0 kHz</text>
+        <text id="genU" x="92" y="356" class="mono mut">±3,0 V</text>
+      </g>
+      <!-- Kanal 1 -->
+      <path class="wire w1" d="M208 326 H215 V222"/>
+      <path class="wire w1" d="M215 326 H330 V404" marker-end="url(#arrD)"/>
+      <circle cx="215" cy="326" r="4" class="dot1"/>
+      <text x="223" y="318" class="small p1">T-Stück</text>
+      <text x="342" y="396" class="p1" style="font-weight:600">zu Kanal 1</text>
+      <text x="342" y="412" class="small p1">U<tspan baseline-shift="sub" font-size="8">G</tspan>(t), Trigger</text>
+      <!-- Kanal 2: Sonde -> Messkreis -->
+      <path class="wire w2" d="M906 130 H944 V300 H929"/>
+      <g>
+        <rect x="690" y="262" width="262" height="132" rx="6" class="box" fill-opacity=".9"/>
+        <text x="700" y="284" style="font-weight:600">Messkreis</text>
+        <!-- Widerstand -->
+        <path d="M925 300 V312" class="sym"/>
+        <rect x="919" y="312" width="12" height="28" class="sym"/>
+        <path d="M925 340 V350" class="sym"/>
+        <!-- Batterie -->
+        <path d="M909 350 H941 M916 357 H934" class="sym" stroke-width="2.2"/>
+        <path d="M925 357 V372 M913 372 H937 M917 377 H933 M921 382 H929" class="sym"/>
+        <text x="912" y="338" text-anchor="end" class="small">R<tspan baseline-shift="sub" font-size="8">M</tspan> = 1 kΩ</text>
+        <text x="904" y="368" text-anchor="end" class="small">+U<tspan baseline-shift="sub" font-size="8">B</tspan> (Sonde positiv)</text>
+        <!-- Kondensator -->
+        <path d="M868 289 V311 M860 289 V311" class="sym" stroke-width="2.2"/>
+        <text x="864" y="284" text-anchor="middle" class="small">C</text>
+        <text x="700" y="320" class="small">C: nur Wechselanteil</text>
+      </g>
+      <path class="wire w2" d="M929 300 H925 M925 300 H868"/>
+      <circle cx="925" cy="300" r="3.5" class="dot2"/>
+      <path class="wire w2" d="M860 300 H560 V404" marker-end="url(#arrD)"/>
+      <text x="572" y="396" class="p2" style="font-weight:600">zu Kanal 2</text>
+      <text x="572" y="412" class="small p2">δI<tspan baseline-shift="sub" font-size="8">S</tspan>(t) als Spannung an R<tspan baseline-shift="sub" font-size="8">M</tspan></text>
+    </svg>
+  </section>
+
+  <section class="panel ctlbar" aria-label="Bedienung">
+    <div class="ctl">
+      <div class="row"><label for="zR">Sondenposition <i class="v">z</i></label>
+        <span class="val"><input type="number" id="zN" min="5" max="200" step="0.01" aria-label="Sondenposition in Millimetern"> mm</span></div>
+      <div class="val"><span class="stp" id="zM" role="button" tabindex="0" aria-label="Sonde 0,1 mm nach links">−</span><input type="range" id="zR" min="5" max="200" step="0.01"><span class="stp" id="zP" role="button" tabindex="0" aria-label="Sonde 0,1 mm nach rechts">+</span></div>
+      <div class="hint" id="zHint"><kbd>←</kbd>/<kbd>→</kbd> 0,1 mm, mit <kbd>Umschalt</kbd> 1 mm</div>
+    </div>
+    <div class="ctl">
+      <div class="row"><label for="fR">Generatorfrequenz <i class="v">f</i></label>
+        <span class="val"><input type="number" id="fN" min="20" max="120" step="0.5" aria-label="Frequenz in Kilohertz"> kHz</span></div>
+      <input type="range" id="fR" min="20" max="120" step="0.5">
+      <div class="hint">Eine Frequenzänderung beginnt ein neues Messpaar.</div>
+    </div>
+    <div class="storebox">
+      <button class="btn primary" id="store">Messung bei <i class="v">z</i><sub>1</sub> speichern</button>
+      <span class="info" id="pairInfo">noch nichts gespeichert</span>
+    </div>
+    <div class="opts">
+      <label><input type="checkbox" id="optSnap" checked> Cursor rasten an Maxima ein</label>
+      <label><input type="checkbox" id="optTrack" checked> verfolgten Berg markieren</label>
+      <label><input type="checkbox" id="optWave"> Dichtewelle in der Kammer zeigen (Zeitlupe)</label>
+    </div>
+  </section>
+
+  <section class="panel scope" aria-label="Oszilloskop">
+    <div class="head"><h2 class="lab">Oszilloskop</h2><span class="set" id="scopeSet"></span></div>
+    <div class="next" role="status" aria-live="polite"><span class="lbl">Nächster Schritt</span><span id="nextStep"></span></div>
+    <div class="scopewrap"><canvas id="scope" tabindex="0" aria-label="Oszilloskopschirm. Klicken oder ziehen setzt den nächstgelegenen Zeitcursor. Pfeiltasten verschieben den aktiven Cursor, A und B wählen ihn aus."></canvas></div>
+    <div class="legend" id="legend">
+      <span class="li"><svg width="30" height="10"><line x1="1" y1="5" x2="29" y2="5" stroke="#c98a00" stroke-width="1.6"/></svg><span>① Gitterspannung <i class="v">U</i><sub>G</sub> (Kanal 1, dünn)</span></span>
+      <span class="li" id="lgS"><svg width="30" height="10"><line x1="1" y1="5" x2="29" y2="5" stroke="#7c8a96" stroke-width="2" stroke-dasharray="5 4"/></svg><span>② δ<i class="v">I</i><sub>S</sub> bei <i class="v">z</i><sub>1</sub>, gespeichert (gestrichelt)</span></span>
+      <span class="li"><svg width="30" height="10"><line x1="1" y1="5" x2="29" y2="5" stroke="#0a9fb0" stroke-width="3.2"/></svg><span id="lgC">③ δ<i class="v">I</i><sub>S</sub> am aktuellen Ort (Kanal 2, dick)</span></span>
+    </div>
+    <div class="readouts">
+      <label>Cursor A <input type="number" id="tAN" step="0.01" aria-label="Cursor A in Mikrosekunden"> µs</label>
+      <label>Cursor B <input type="number" id="tBN" step="0.01" aria-label="Cursor B in Mikrosekunden"> µs</label>
+      <span class="ro">Δ<i class="v">t</i> = t<sub>B</sub> − t<sub>A</sub> = <b id="dtO"></b></span>
+      <span class="ro"><i class="v">T</i> = 1/<i class="v">f</i> = <b id="TO"></b></span>
+      <span class="ro">Δ<i class="v">t</i>/<i class="v">T</i> = <b id="rO"></b></span>
+      <span class="ro">360°·Δ<i class="v">t</i>/<i class="v">T</i> = <b id="phO"></b></span>
+    </div>
+    <div class="scopeact">
+      <button class="btn primary" id="addRow">Messpaar übernehmen</button>
+      <span class="src" id="addInfo"></span>
+    </div>
+    <div class="kbdtip">Schirm anklicken oder ziehen: Der nächstgelegene Cursor springt dorthin. Feinjustierung: Schirm fokussieren, dann <kbd>←</kbd>/<kbd>→</kbd> (0,05 µs; mit <kbd>Umschalt</kbd> 0,5 µs), <kbd>A</kbd>/<kbd>B</kbd> wählt den Cursor.</div>
+  </section>
+
+  <section class="panel calc" id="calcBox" aria-live="polite">
+    <h2 class="lab" style="margin-bottom:8px">Auswertung des Messpaars</h2>
+    <div class="formula">
+      <span><span class="frac"><span>Δ<i>z</i></span><span><i>λ</i></span></span> = <span class="frac"><span>Δ<i>t</i></span><span><i>T</i></span></span></span>
+      <span><i>λ</i> = <span class="frac"><span>Δ<i>z</i> · <i>T</i></span><span>Δ<i>t</i></span></span></span>
+      <span><i>k</i> = <span class="frac"><span>2π</span><span><i>λ</i></span></span></span>
+    </div>
+    <div id="calcBody"></div>
+  </section>
+
+  <section class="panel data" aria-label="Messwerte">
+    <div>
+      <div class="tblhead"><h2 class="lab">Messpaare</h2><button class="btn sm" id="clearRows" disabled>Alle löschen</button></div>
+      <div class="tw">
+        <table class="num" id="tbl">
+          <thead>
+            <tr class="grp"><th>Eingestellt</th><th colspan="2">Gemessen</th><th colspan="3">Berechnet</th><th></th></tr>
+            <tr><th><i class="v">f</i><br>kHz</th><th>Δ<i class="v">z</i><br>mm</th><th>Δ<i class="v">t</i><br>µs</th><th><i class="v">λ</i><br>mm</th><th><i class="v">k</i> = 2π/<i class="v">λ</i><br>rad/m</th><th><i class="v">ω</i> = 2π<i class="v">f</i><br>10<sup>5</sup> rad/s</th><th><span class="sr" aria-label="Löschen"></span></th></tr>
+          </thead>
+          <tbody id="tbody"></tbody>
+        </table>
+      </div>
+      <div class="empty" id="tEmpty">Noch keine Messpaare.</div>
+    </div>
+    <div>
+      <div class="charthead"><h2 class="lab">Dispersionsdiagramm <i class="v">ω</i>(<i class="v">k</i>)</h2>
+        <label><input type="checkbox" id="optTheory"> Theoriekurve einblenden</label></div>
+      <div class="chartwrap" id="chartwrap"><canvas id="disp" aria-label="Dispersionsdiagramm mit deinen Messpunkten"></canvas><div class="tip" id="tip" hidden></div></div>
+      <div class="chartnote" id="chartNote">Jeder Punkt stammt aus einem deiner Messpaare.</div>
+    </div>
+  </section>
+
+  <details class="panel model" id="modelBox">
+    <summary>Aufbau, Signalwege, Modell und Funktionstest</summary>
+    <p><b>Aufbau.</b> In der Kammer brennt ein Argonplasma. Die Gitterantenne links (runde Scheibe aus Kupferdrahtgewebe) liegt an der sinusförmigen Spannung des Funktionsgenerators. Sie regt eine Dichteschwingung an, die als Ionenakustikwelle durch die Kammer läuft. Die positiv vorgespannte Langmuir-Sonde rechts lässt sich entlang der Achse verschieben; <i class="v">z</i> ist ihr Abstand vom Gitter.</p>
+    <p><b>Kanal 1 – Gitterspannung <i class="v">U</i><sub>G</sub>(<i class="v">t</i>):</b> Das Generatorsignal kommt über ein T-Stück auf Kanal 1 und ist Trigger und Zeitreferenz. <b>Kanal 2 – Sondenstrom <i class="v">I</i><sub>S</sub>(<i class="v">t</i>):</b> Die Sonde sammelt Elektronen. Bei näherungsweise konstanter Elektronentemperatur folgt der Strom der Dichte am Messort. Er fällt an <i class="v">R</i><sub>M</sub> = 1 kΩ als Spannung ab, und über einen Kondensator gelangt nur der Wechselanteil δ<i class="v">I</i><sub>S</sub> auf Kanal 2.</p>
+    <p><b>Auswertung.</b> Vergleicht man zwei Sondenorte bei fester Frequenz und festem Trigger, gilt Δ<i class="v">z</i>/<i class="v">λ</i> = Δ<i class="v">t</i>/<i class="v">T</i>. Δ<i class="v">t</i> ist der zusätzliche Zeitversatz zwischen den beiden Sondenmessungen, die unbekannte Anfangsphase am Gitter fällt dabei heraus. Der Sondenweg sollte kleiner als <i class="v">λ</i>/2 bleiben, damit derselbe Berg eindeutig erkennbar ist.</p>
+    <p class="src"><b>Vereinfachung:</b> Gekelman et al. regen mit wenigen Sinusschwingungen an; hier liegt ein durchgehender, eingeschwungener Sinus an. Grundlage: W. Gekelman et al., <i>Ion acoustic wave experiments in a high school plasma physics laboratory</i>, Abb. 3 (Aufbau), Abb. 4 (Messungen an mehreren Orten), Abb. 6 (Dispersionsrelation). <a href="https://plasma.physics.ucla.edu/papers/Laptag-ion-waves.pdf" target="_blank" rel="noopener">PDF (UCLA)</a></p>
+    <h3 class="mh">Modell</h3>
+    <p>Ionenakustikzweig mit kalten Ionen und isothermen Boltzmann-Elektronen. Für eine vorgegebene Anregungsfrequenz <i class="v">ω</i> = 2π<i class="v">f</i> &lt; <i class="v">ω</i><sub>pi</sub> folgt die Wellenzahl aus</p>
+    <div class="formula"><span><i>k</i> = <span class="frac"><span><i>ω</i></span><span><i>c</i><sub>s</sub> √(1 − (<i>ω</i>/<i>ω</i><sub>pi</sub>)²)</span></span></span>
+      <span><i>U</i><sub>G</sub>(<i>t</i>) = <i>U</i><sub>0</sub> sin(<i>ωt</i>)</span>
+      <span>δ<i>I</i><sub>S</sub>(<i>z</i>,<i>t</i>) = <i>I</i><sub>1</sub> sin(<i>ωt</i> − <i>kz</i> − <i>φ</i><sub>0</sub>)</span></div>
+    <p><i class="v">φ</i><sub>0</sub> ist eine bewusst gewählte, konstante Anfangsphase, zum Beispiel eine Phasenverschiebung zwischen Gitterspannung und erzeugter Dichteschwingung. Die Amplitude <i class="v">I</i><sub>1</sub> bleibt konstant (keine Dämpfung), damit beim Verschieben der Sonde nur der Phaseneffekt sichtbar wird. Das schwache Rauschen ist nur Darstellung und fließt nicht in die Einrastpunkte ein. Wenn du einen Modellwert änderst, beginnt ein neues Messpaar. <a class="src" href="https://farside.ph.utexas.edu/teaching/plasma/lectures1/node93.html" target="_blank" rel="noopener">Hintergrund: Ionenakustikwellen (R. Fitzpatrick)</a></p>
+    <div class="mgrid">
+      <label>Ionenschallgeschwindigkeit <i class="v">c</i><sub>s</sub> <span><input type="number" id="mCs" step="10" min="500" max="10000"> m/s</span></label>
+      <label>Ionenplasmafrequenz <i class="v">f</i><sub>pi</sub> <span><input type="number" id="mFpi" step="1" min="60" max="500"> kHz</span></label>
+      <label>Anfangsphase <i class="v">φ</i><sub>0</sub> <span><input type="number" id="mPhi" step="1"> °</span></label>
+      <label>Amplitude <i class="v">U</i><sub>0</sub> <span><input type="number" id="mU0" step="0.1" min="0.5" max="7"> V</span></label>
+      <label>Amplitude <i class="v">I</i><sub>1</sub> <span><input type="number" id="mI1" step="1" min="5" max="70"> µA</span></label>
+      <label>Rauschen <span><input type="number" id="mNoise" step="1" min="0" max="20"> %</span></label>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="mReset">Standardwerte</button>
+      <button class="btn" id="runTest">Funktionstest ausführen</button>
+    </div>
+    <pre class="test" id="testOut" hidden></pre>
+  </details>
+
+  <p class="foot">Aufbau und Vorgehen folgen Gekelman et al., <i>Ion acoustic wave experiments in a high school plasma physics laboratory</i> (Abb. 3, 4, 6).</p>
+</main>
+</div>
+</div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const TAU = 2 * Math.PI;
+const DEF = { cs: 2500, fpi: 125, phi0: 50, U0: 3, I1: 30, noise: 3 };   // fpi in kHz, phi0 in °, noise in %
+const ZMIN = 5, ZMAX = 200, FMIN = 20, FMAX = 120;
+const VDIV = 2, IDIV = 20;           // V/Div (Kanal 1), µA/Div (Kanal 2, 20 mV/Div an 1 kΩ)
+const GX = 215, PXMM = 3.25;          // SVG: Gitterposition und Pixel pro mm
+
+const S = {
+  P: { ...DEF },
+  f: 75,              // kHz
+  z: 40,              // mm
+  pair: null,         // gespeicherte Messung {f,k,phi0,z1}
+  tA: 5, tB: 15,      // µs
+  active: 'A',
+  snap: true, track: true, wave: false, theory: false,
+  rows: [],
+  lastSig: null, hl: 0
+};
+
+/* ---------- Physik ---------- */
+function kOf(fk, P) {                       // rad/m
+  const w = TAU * fk * 1e3, wpi = TAU * P.fpi * 1e3;
+  if (w >= wpi) return NaN;
+  return w / (P.cs * Math.sqrt(1 - (w / wpi) ** 2));
+}
+const rad = d => d * Math.PI / 180;
+const periodUs = fk => 1e3 / fk;
+const theta = (k, ph0, zmm) => k * zmm * 1e-3 + ph0;
+function UG(t, fk, P) { return P.U0 * Math.sin(TAU * fk * 1e-3 * t); }            // t in µs
+function dI(t, fk, th, P) { return P.I1 * Math.sin(TAU * fk * 1e-3 * t - th); }    // th = kz + φ0
+function peakTimes(th, fk, t0, t1) {        // Maxima von sin(ωt − th) in [t0, t1]
+  const T = periodUs(fk);
+  let t = (th + Math.PI / 2) / TAU * T;
+  t += Math.ceil((t0 - t) / T - 1e-12) * T;
+  const out = [];
+  for (; t <= t1 + 1e-9; t += T) out.push(t);
+  return out;
+}
+function timebase(fk) { const T = periodUs(fk); for (const tb of [1, 2, 5, 10, 20, 50]) if (10 * tb >= 2.2 * T) return tb; return 50; }
+function evaluatePair(fk, z1, z2, tA, tB) {
+  const T = periodUs(fk), dz = z2 - z1, dt = tB - tA, ratio = dt / T;
+  const lam = dt !== 0 ? dz * T / dt : NaN;           // mm
+  return { T, dz, dt, ratio, lam, k: TAU / (lam * 1e-3), w: TAU * fk * 1e3 };
+}
+const curK = () => kOf(S.f, S.P);
+const curTheta = () => theta(curK(), rad(S.P.phi0), S.z);
+const pairTheta = () => S.pair ? theta(S.pair.k, S.pair.phi0, S.pair.z1) : NaN;
+function trackedPeaks() {                    // verfolgter Berg: gespeichert und aktuell
+  if (!S.pair) return null;
+  const T = periodUs(S.f), th1 = pairTheta();
+  const tS = peakTimes(th1, S.f, T / 2, 1.5 * T)[0];
+  const tC = tS + (curTheta() - th1) / TAU * T;
+  return { tS, tC };
+}
+
+/* ---------- Formatierung ---------- */
+const fmt = (x, d = 2) => (isFinite(x) ? x.toFixed(d) : '–').replace('.', ',').replace('-', '−');
+function parseNum(s) {
+  if (s == null) return NaN;
+  s = String(s).trim().replace(/\s/g, '').replace(/−/g, '-').replace(/,/g, '.');
+  if (!s) return NaN;
+  let pct = false;
+  if (s.endsWith('%')) { pct = true; s = s.slice(0, -1); }
+  let v;
+  const m = s.match(/^(-?\d*\.?\d+)\/(\d*\.?\d+)$/);
+  if (m) v = parseFloat(m[1]) / parseFloat(m[2]); else v = Number(s);
+  return pct ? v / 100 : v;
+}
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+/* ---------- Kammer (SVG) ---------- */
+const SVGNS = 'http://www.w3.org/2000/svg';
+const xOfZ = z => GX + z * PXMM;
+function buildRuler() {
+  const g = $('ruler'); const y = 200;
+  const mk = (n, a) => { const e = document.createElementNS(SVGNS, n); for (const k in a) e.setAttribute(k, a[k]); g.appendChild(e); return e; };
+  mk('line', { x1: GX, y1: y, x2: xOfZ(200), y2: y, class: 'tick' });
+  for (let z = 0; z <= 200; z += 5) {
+    const x = xOfZ(z), L = z % 50 === 0 ? 9 : z % 10 === 0 ? 6 : 3;
+    mk('line', { x1: x, y1: y, x2: x, y2: y - L, class: 'tick' });
+    if (z % 50 === 0 && z > 0) { const t = mk('text', { x, y: y - 12, 'text-anchor': 'middle', class: 'small' }); t.textContent = z === 200 ? '200 mm' : z; }
+  }
+  const wg = $('waveG');
+  for (let x = GX + 9; x < 888; x += 4) {
+    const r = document.createElementNS(SVGNS, 'rect');
+    r.setAttribute('x', x); r.setAttribute('y', 50); r.setAttribute('width', 4.2); r.setAttribute('height', 160);
+    r.setAttribute('fill', 'var(--plasma)'); r.dataset.z = (x + 2 - GX) / PXMM; wg.appendChild(r);
+  }
+}
+function updateRig() {
+  const x = xOfZ(S.z);
+  $('tip').setAttribute('x', x);
+  $('shaft').setAttribute('x', x + 9); $('shaft').setAttribute('width', 944 - x - 9);
+  $('zLine').setAttribute('x1', x + 1); $('zLine').setAttribute('x2', x + 1);
+  const tx = clamp(x + 4, 300, 850);
+  $('pName').setAttribute('x', tx); $('zTxt').setAttribute('x', tx);
+  $('zTxt').textContent = 'z = ' + fmt(S.z, 2) + ' mm';
+  const g = $('z1G');
+  if (S.pair) {
+    g.setAttribute('visibility', 'visible');
+    const x1 = xOfZ(S.pair.z1) + 1;
+    $('z1Line').setAttribute('x1', x1); $('z1Line').setAttribute('x2', x1);
+    $('z1Txt').setAttribute('x', x1);
+    const xa = Math.min(x1, x + 1), xb = Math.max(x1, x + 1);
+    $('dzBr').setAttribute('d', `M${xa} 150 v6 H${xb} v-6`);
+    $('dzTxt').setAttribute('x', clamp((xa + xb) / 2, 280, 860));
+    $('dzTxt').textContent = 'Δz = ' + fmt(S.z - S.pair.z1, 2) + ' mm';
+    $('z1Txt').setAttribute('visibility', Math.abs(x1 - x) < 26 ? 'hidden' : 'visible');
+  } else g.setAttribute('visibility', 'hidden');
+  $('genF').textContent = fmt(S.f, 1) + ' kHz';
+  $('genU').textContent = '±' + fmt(S.P.U0, 1) + ' V';
+}
+function drawWave(tSec) {
+  const g = $('waveG');
+  g.style.display = S.wave ? '' : 'none';
+  if (!S.wave) return;
+  const k = curK(), ph = TAU * 0.35 * tSec, ph0 = rad(S.P.phi0);
+  for (const r of g.children) {
+    const z = +r.dataset.z;
+    const v = Math.sin(ph - k * z * 1e-3 - ph0);
+    r.setAttribute('fill-opacity', (0.03 + 0.24 * (0.5 + 0.5 * v)).toFixed(3));
+  }
+}
+
+/* ---------- Oszilloskop ---------- */
+const cv = $('scope');
+let L = null, dragging = false;
+function layout() {
+  const W = cv.clientWidth, H = cv.clientHeight;
+  const narrow = W < 560;
+  const ml = narrow ? 44 : 66, mr = narrow ? 46 : 70, mt = 34, mb = 44;
+  const sw = W - ml - mr, sh = H - mt - mb;
+  return { W, H, ml, mr, mt, mb, sw, sh, dx: sw / 10, dy: sh / 8, tb: timebase(S.f), narrow };
+}
+const X = t => L.ml + t / (10 * L.tb) * L.sw;
+const tOfX = x => (x - L.ml) / L.sw * 10 * L.tb;
+const Y1 = v => L.mt + L.sh / 2 - (2 + v / VDIV) * L.dy;
+const Y2 = i => L.mt + L.sh / 2 - (-2 + i / IDIV) * L.dy;
+function resizeCanvas(c) {
+  const dpr = window.devicePixelRatio || 1;
+  const w = Math.round(c.clientWidth * dpr), h = Math.round(c.clientHeight * dpr);
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  const ctx = c.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); return ctx;
+}
+const SC = { bg: '#08130f', grid: 'rgba(160,210,190,.13)', grid2: 'rgba(160,210,190,.32)', ch1: '#f4c542', ch2: '#3fd3de', ref: '#c9d3dc', cur: '#ffffff' };
+function trace(ctx, f) {
+  ctx.beginPath();
+  const n = Math.ceil(L.sw / 1.5);
+  for (let i = 0; i <= n; i++) {
+    const x = L.ml + i * L.sw / n, y = f(tOfX(x));
+    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+  }
+  ctx.stroke();
+}
+function subText(ctx, x, y, parts, align) {   // parts: Text mit _X für tiefgestellte Buchstaben
+  const base = ctx.font, size = parseFloat(base.match(/(\d+(?:\.\d+)?)px/)[1]);
+  const small = base.replace(/(\d+(?:\.\d+)?)px/, (size * 0.75).toFixed(1) + 'px');
+  const segs = parts.split(/(_[A-Za-z0-9]+)/).filter(Boolean).map(t => t[0] === '_' ? [t.slice(1), true] : [t, false]);
+  let w = 0; for (const [t, sb] of segs) { ctx.font = sb ? small : base; w += ctx.measureText(t).width; }
+  let cx = align === 'center' ? x - w / 2 : x; const ta = ctx.textAlign; ctx.textAlign = 'left';
+  for (const [t, sb] of segs) { ctx.font = sb ? small : base; ctx.fillText(t, cx, y + (sb ? size * 0.28 : 0)); cx += ctx.measureText(t).width; }
+  ctx.font = base; ctx.textAlign = ta; return w;
+}
+function rnd() { return Math.random() * 2 - 1; }
+function tri(ctx, x, y, down, fill) {
+  ctx.beginPath();
+  if (down) { ctx.moveTo(x - 6, y - 9); ctx.lineTo(x + 6, y - 9); ctx.lineTo(x, y); }
+  else { ctx.moveTo(x - 6, y + 9); ctx.lineTo(x + 6, y + 9); ctx.lineTo(x, y); }
+  ctx.closePath();
+  if (fill) ctx.fill(); else ctx.stroke();
+}
+function drawScope() {
+  const ctx = resizeCanvas(cv); L = layout();
+  const { W, H, ml, mt, sw, sh, dx, dy, tb } = L;
+  const ink = css('--ink'), muted = css('--muted');
+  ctx.clearRect(0, 0, W, H);
+  // Schirm
+  ctx.fillStyle = SC.bg; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(ml, mt, sw, sh, 5) : ctx.rect(ml, mt, sw, sh); ctx.fill();
+  ctx.lineWidth = 1;
+  for (let i = 0; i <= 10; i++) { ctx.strokeStyle = (i === 5) ? SC.grid2 : SC.grid; ctx.beginPath(); ctx.moveTo(ml + i * dx + .5, mt); ctx.lineTo(ml + i * dx + .5, mt + sh); ctx.stroke(); }
+  for (let j = 0; j <= 8; j++) { ctx.strokeStyle = (j === 4) ? SC.grid2 : SC.grid; ctx.beginPath(); ctx.moveTo(ml, mt + j * dy + .5); ctx.lineTo(ml + sw, mt + j * dy + .5); ctx.stroke(); }
+  ctx.strokeStyle = SC.grid2;
+  for (let i = 0; i <= 50; i++) { const x = ml + i * dx / 5 + .5; ctx.beginPath(); ctx.moveTo(x, mt + sh / 2 - 3); ctx.lineTo(x, mt + sh / 2 + 3); ctx.stroke(); }
+  // Nulllinien der Kanäle
+  ctx.setLineDash([2, 4]);
+  ctx.strokeStyle = 'rgba(244,197,66,.35)'; ctx.beginPath(); ctx.moveTo(ml, Y1(0)); ctx.lineTo(ml + sw, Y1(0)); ctx.stroke();
+  ctx.strokeStyle = 'rgba(63,211,222,.35)'; ctx.beginPath(); ctx.moveTo(ml, Y2(0)); ctx.lineTo(ml + sw, Y2(0)); ctx.stroke();
+  ctx.setLineDash([]);
+  // Spuren
+  ctx.save(); ctx.beginPath(); ctx.rect(ml, mt, sw, sh); ctx.clip();
+  const P = S.P, nz = P.noise / 100;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = SC.ch1; ctx.lineWidth = 1.6;
+  trace(ctx, t => Y1(UG(t, S.f, P) + 0.3 * nz * P.U0 * rnd()));
+  if (S.pair) {
+    const th1 = pairTheta();
+    ctx.strokeStyle = SC.ref; ctx.lineWidth = 2; ctx.setLineDash([7, 5]);
+    trace(ctx, t => Y2(dI(t, S.f, th1, P)));
+    ctx.setLineDash([]);
+  }
+  const th = curTheta();
+  ctx.strokeStyle = SC.ch2; ctx.lineWidth = 3;
+  trace(ctx, t => Y2(dI(t, S.f, th, P) + nz * P.I1 * rnd()));
+  // verfolgter Berg
+  const tp = trackedPeaks();
+  if (tp && S.track) {
+    const yP = Y2(P.I1) - 5, tEnd = 10 * tb;
+    ctx.fillStyle = SC.ref; ctx.strokeStyle = SC.ref; ctx.lineWidth = 1.5;
+    tri(ctx, X(tp.tS), yP, true, false);
+    ctx.fillStyle = SC.cur;
+    if (tp.tC >= 0 && tp.tC <= tEnd) {
+      tri(ctx, X(tp.tC), yP, true, true);
+      if (Math.abs(X(tp.tC) - X(tp.tS)) > 14) {
+        ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.2;
+        const ya = yP - 15, xa = X(tp.tS), xb = X(tp.tC), s = Math.sign(xb - xa);
+        ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xb - s * 2, ya); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(xb, ya); ctx.lineTo(xb - s * 7, ya - 4); ctx.lineTo(xb - s * 7, ya + 4); ctx.closePath(); ctx.fill();
+      }
+    } else {
+      const xe = tp.tC > tEnd ? ml + sw - 10 : ml + 10, s = tp.tC > tEnd ? 1 : -1;
+      ctx.beginPath(); ctx.moveTo(xe + s * 8, yP - 14); ctx.lineTo(xe - s * 4, yP - 20); ctx.lineTo(xe - s * 4, yP - 8); ctx.closePath(); ctx.fill();
+    }
+  }
+  // Beschriftungen im Schirm
+  ctx.font = `600 12px ${css('--f-ui')}`; ctx.textBaseline = 'middle';
+  const chip = (x, y, txt, col) => {
+    ctx.fillStyle = 'rgba(0,0,0,0)'; const w = subText(ctx, -9999, y, txt) + 10;
+    ctx.fillStyle = 'rgba(8,19,15,.82)'; ctx.fillRect(x - 2, y - 10, w, 20);
+    ctx.fillStyle = col; subText(ctx, x + 3, y, txt);
+  };
+  chip(ml + 6, mt + 12, '① Gitterspannung U_G · Kanal 1', SC.ch1);
+  if (S.pair) {
+    chip(ml + 6, mt + sh - 34, '② gestrichelt: gespeichert bei z₁ = ' + fmt(S.pair.z1, 2) + ' mm', SC.ref);
+    chip(ml + 6, mt + sh - 13, '③ dick: aktuell bei z₂ = ' + fmt(S.z, 2) + ' mm', SC.ch2);
+  } else chip(ml + 6, mt + sh - 13, 'Sondenstrom δI_S · Kanal 2 · z = ' + fmt(S.z, 2) + ' mm', SC.ch2);
+  ctx.restore();
+  // Trigger-Marke
+  ctx.fillStyle = SC.ch1;
+  ctx.beginPath(); ctx.moveTo(ml - 1, Y1(0)); ctx.lineTo(ml - 8, Y1(0) - 5); ctx.lineTo(ml - 8, Y1(0) + 5); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = SC.ch2;
+  ctx.beginPath(); ctx.moveTo(ml + sw + 1, Y2(0)); ctx.lineTo(ml + sw + 8, Y2(0) - 5); ctx.lineTo(ml + sw + 8, Y2(0) + 5); ctx.closePath(); ctx.fill();
+  // Cursor
+  const drawCur = (name, t) => {
+    const x = Math.round(X(t)) + .5, act = S.active === name;
+    ctx.strokeStyle = act ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.55)'; ctx.lineWidth = act ? 1.5 : 1;
+    ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(x, mt); ctx.lineTo(x, mt + sh); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = act ? ink : muted;
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - 9, mt - 20, 18, 17, 3) : ctx.rect(x - 9, mt - 20, 18, 17); ctx.fill();
+    ctx.fillStyle = css('--panel'); ctx.font = `700 12px ${css('--f-ui')}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(name, x, mt - 11.5); ctx.textAlign = 'left';
+  };
+  drawCur('A', S.tA); drawCur('B', S.tB);
+  // Achsen
+  ctx.fillStyle = muted; ctx.font = `11.5px ${css('--f-mono')}`; ctx.textBaseline = 'middle';
+  ctx.textAlign = 'right';
+  for (const v of [-4, -2, 0, 2, 4]) ctx.fillText(fmt(v, 0), ml - 11, Y1(v));
+  ctx.textAlign = 'left';
+  for (const i of [-40, -20, 0, 20, 40]) ctx.fillText(fmt(i, 0), ml + sw + 11, Y2(i));
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let i = 0; i <= 10; i++) { if (L.narrow && i % 2) continue; ctx.fillText(fmt(i * tb, 0), ml + i * dx, mt + sh + 5); }
+  ctx.fillStyle = ink; ctx.font = `500 12.5px ${css('--f-ui')}`;
+  ctx.fillText('Zeit in µs', ml + sw / 2, mt + sh + 23);
+  // vertikale Achsentitel
+  ctx.save(); ctx.translate(13, Y1(0)); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle';
+  subText(ctx, 0, 0, L.narrow ? 'U_G in V' : 'Kanal 1: U_G in V', 'center'); ctx.restore();
+  ctx.save(); ctx.translate(W - 12, Y2(0)); ctx.rotate(Math.PI / 2); ctx.textBaseline = 'middle';
+  subText(ctx, 0, 0, L.narrow ? 'δI_S in µA' : 'Kanal 2: δI_S in µA', 'center'); ctx.restore();
+  // Δt-Klammer oben
+  if (Math.abs(X(S.tB) - X(S.tA)) > 90) {
+    const xa = X(S.tA), xb = X(S.tB), y = mt - 11.5, s = Math.sign(xb - xa);
+    ctx.strokeStyle = muted; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(xa + s * 12, y); ctx.lineTo(xb - s * 12, y); ctx.stroke();
+    const txt = 'Δt = ' + fmt(S.tB - S.tA, 2) + ' µs'; ctx.font = `12px ${css('--f-mono')}`;
+    const w = ctx.measureText(txt).width + 8;
+    ctx.fillStyle = css('--panel'); ctx.fillRect((xa + xb) / 2 - w / 2, y - 8, w, 16);
+    ctx.fillStyle = ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, (xa + xb) / 2, y);
+  }
+  ctx.textAlign = 'left';
+}
+function snapCandidates() {
+  const tEnd = 10 * timebase(S.f), list = peakTimes(0, S.f, 0, tEnd).concat(peakTimes(curTheta(), S.f, 0, tEnd));
+  if (S.pair) list.push(...peakTimes(pairTheta(), S.f, 0, tEnd));
+  return list;
+}
+function snapTime(t, tolUs) {
+  let best = null, bd = tolUs;
+  for (const c of snapCandidates()) { const d = Math.abs(c - t); if (d < bd) { bd = d; best = c; } }
+  return best;
+}
+function setCursorFromX(x) {
+  let t = clamp(tOfX(x), 0, 10 * L.tb);
+  if (S.snap) { const s = snapTime(t, 14 / L.sw * 10 * L.tb); if (s !== null) t = s; }
+  S['t' + S.active] = t; updateReadouts();
+}
+cv.addEventListener('pointerdown', e => {
+  L = layout(); const r = cv.getBoundingClientRect(), x = e.clientX - r.left;
+  if (x < L.ml - 10 || x > L.ml + L.sw + 10) return;
+  const da = Math.abs(x - X(S.tA)), db = Math.abs(x - X(S.tB));
+  S.active = da < db - 0.5 ? 'A' : db < da - 0.5 ? 'B' : S.active;
+  dragging = true; try { cv.setPointerCapture(e.pointerId); } catch (_) {} setCursorFromX(x); cv.focus({ preventScroll: true });
+});
+cv.addEventListener('pointermove', e => { if (!dragging) return; const r = cv.getBoundingClientRect(); setCursorFromX(e.clientX - r.left); });
+const endDrag = () => { dragging = false; };
+cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+cv.addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === 'a' || k === '1') { S.active = 'A'; e.preventDefault(); return; }
+  if (k === 'b' || k === '2') { S.active = 'B'; e.preventDefault(); return; }
+  if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    e.preventDefault(); e.stopPropagation();
+    const d = (e.shiftKey ? 0.5 : 0.05) * (e.key === 'ArrowLeft' ? -1 : 1);
+    S['t' + S.active] = clamp(S['t' + S.active] + d, 0, 10 * timebase(S.f)); updateReadouts();
+  }
+});
+
+function resetCursors() { const tb = timebase(S.f); S.tA = tb; S.tB = 3 * tb; }
+function updateReadouts() {
+  const T = periodUs(S.f), dt = S.tB - S.tA;
+  if (document.activeElement !== $('tAN')) $('tAN').value = S.tA.toFixed(2);
+  if (document.activeElement !== $('tBN')) $('tBN').value = S.tB.toFixed(2);
+  $('dtO').textContent = fmt(dt, 2) + ' µs';
+  $('TO').textContent = fmt(T, 2) + ' µs';
+  $('rO').textContent = fmt(dt / T, 3);
+  $('phO').textContent = fmt(360 * dt / T, 1) + '°';
+  updateCalc();
+}
+for (const [id, key] of [['tAN', 'tA'], ['tBN', 'tB']]) {
+  $(id).addEventListener('input', () => { const v = parseNum($(id).value); if (isFinite(v)) { S[key] = clamp(v, 0, 10 * timebase(S.f)); S.active = key[1]; updateReadouts(); } });
+  $(id).addEventListener('change', updateReadouts);
+}
+
+/* ---------- Bedienung ---------- */
+function setZ(v) {
+  S.z = clamp(Math.round(v * 100) / 100, ZMIN, ZMAX);
+  syncControls(); updateRig(); updateCalc();
+}
+function setF(v) {
+  const fmax = Math.min(FMAX, Math.floor(0.96 * S.P.fpi * 2) / 2);
+  v = clamp(Math.round(v * 2) / 2, FMIN, fmax);
+  if (v === S.f) { syncControls(); return; }
+  S.f = v; S.pair = null; resetCursors();
+  syncControls(); updateRig(); updateReadouts();
+}
+function syncControls() {
+  $('zR').value = S.z; if (document.activeElement !== $('zN')) $('zN').value = S.z.toFixed(2);
+  $('pairInfo').textContent = S.pair ? `z₁ = ${fmt(S.pair.z1, 2)} mm bei f = ${fmt(S.pair.f, 1)} kHz` : 'noch nichts gespeichert';
+  const fmax = Math.min(FMAX, Math.floor(0.96 * S.P.fpi * 2) / 2);
+  $('fR').max = fmax; $('fN').max = fmax;
+  $('fR').value = S.f; if (document.activeElement !== $('fN')) $('fN').value = S.f.toFixed(1);
+  const tb = timebase(S.f);
+  $('scopeSet').textContent = `Trigger: Kanal 1, steigende Flanke · ${tb} µs/Div · Kanal 1: ${VDIV} V/Div · Kanal 2 (AC): 20 mV/Div ≙ ${IDIV} µA/Div an R_M = 1 kΩ`;
+  $('lgS').style.display = S.pair ? '' : 'none';
+  $('lgC').innerHTML = S.pair ? '③ δ<i class="v">I</i><sub>S</sub> aktuell bei <i class="v">z</i><sub>2</sub> (durchgezogen, dick)' : '③ δ<i class="v">I</i><sub>S</sub> am aktuellen Ort (Kanal 2, dick)';
+}
+$('zR').addEventListener('input', () => setZ(+$('zR').value));
+$('zN').addEventListener('change', () => { const v = parseNum($('zN').value); if (isFinite(v)) setZ(v); else syncControls(); });
+function stepBtn(el, d) {
+  const go = () => setZ(S.z + d);
+  el.addEventListener('click', go);
+  el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+}
+stepBtn($('zM'), -0.1); stepBtn($('zP'), 0.1);
+$('zR').addEventListener('keydown', e => {
+  if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+    e.preventDefault(); e.stopPropagation();
+    const s = (e.key === 'ArrowLeft' || e.key === 'ArrowDown') ? -1 : 1;
+    setZ(S.z + s * (e.shiftKey ? 1 : 0.1));
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const t = e.target;
+  if (t !== document.body && !(t instanceof HTMLButtonElement) && !t.classList.contains('stp')) return;
+  e.preventDefault(); setZ(S.z + (e.key === 'ArrowLeft' ? -1 : 1) * (e.shiftKey ? 1 : 0.1));
+});
+$('fR').addEventListener('input', () => setF(+$('fR').value));
+$('fN').addEventListener('change', () => { const v = parseNum($('fN').value); if (isFinite(v)) setF(v); else syncControls(); });
+$('store').addEventListener('click', () => {
+  S.pair = { f: S.f, k: curK(), phi0: rad(S.P.phi0), z1: S.z };
+  const tp = trackedPeaks(); S.tA = tp.tS; S.tB = tp.tS; S.active = 'B';
+  syncControls(); updateRig(); updateReadouts();
+});
+$('optSnap').addEventListener('change', e => S.snap = e.target.checked);
+$('optTrack').addEventListener('change', e => S.track = e.target.checked);
+$('optWave').addEventListener('change', e => { S.wave = e.target.checked; drawWave(0); });
+function setHL(n) {
+  S.hl = S.hl === n ? 0 : n;
+  $('rig').classList.toggle('hl1', S.hl === 1); $('rig').classList.toggle('hl2', S.hl === 2);
+  $('hl1').setAttribute('aria-pressed', S.hl === 1); $('hl2').setAttribute('aria-pressed', S.hl === 2);
+}
+$('hl1').addEventListener('click', () => setHL(1)); $('hl2').addEventListener('click', () => setHL(2));
+
+/* ---------- Auswertung ---------- */
+function nearPeak(t, th, tol) { const T = periodUs(S.f); return peakTimes(th, S.f, t - T, t + T).some(p => Math.abs(p - t) < tol); }
+function pairCheck() {     // Prüft die Cursor für das Messpaar
+  if (!S.pair) return { ok: false, msg: 'Speichere zuerst eine Messung bei z₁.' };
+  const T = periodUs(S.f), dz = S.z - S.pair.z1, dt = S.tB - S.tA, tol = 0.04 * T;
+  if (Math.abs(dz) < 0.5) return { ok: false, msg: 'Verschiebe die Sonde zuerst an einen zweiten Ort z₂.' };
+  const dtTrue = (curTheta() - pairTheta()) / TAU * T;
+  const aOK = nearPeak(S.tA, pairTheta(), tol), bOK = nearPeak(S.tB, curTheta(), tol);
+  const out = { ok: true, dz, dt, T, dtTrue, warn: '' };
+  if (Math.abs(dtTrue) >= T / 2) out.warn = '<b>Sonde zu weit verschoben.</b> Die Kurve ist um mehr als eine halbe Periode gewandert, deshalb lässt sich nicht mehr sicher sagen, welcher Berg zu welchem gehört. Speichere neu und verschiebe die Sonde nur wenige Millimeter.';
+  if (!aOK || !bOK) { out.ok = false; out.msg = '<b>Cursor auf die Spitzen setzen:</b> ' + (!aOK && !bOK ? 'A auf eine Spitze der gestrichelten Kurve, B auf eine Spitze der dicken Kurve.' : !aOK ? 'A gehört auf eine Spitze der gestrichelten Kurve.' : 'B gehört auf eine Spitze der dicken Kurve.'); return out; }
+  if (Math.abs(dt - dtTrue) > 0.1 * T) { out.ok = false; out.msg = '<b>A und B liegen auf verschiedenen Bergen.</b> B gehört auf den Berg, auf den der Pfeil von A aus zeigt (Marke ▼).'; }
+  return out;
+}
+/* ---------- Auswertung & Tabelle ---------- */
+function sig() { return S.pair ? [S.f, S.pair.z1, S.z, S.tA.toFixed(3), S.tB.toFixed(3), S.P.cs, S.P.fpi, S.P.phi0].join('|') : ''; }
+function updateNext() {
+  let h;
+  if (!S.pair) h = '<b>①</b> Drücke <b>„Messung bei z₁ speichern“</b>. Die aktuelle Sondenkurve wird als gestrichelte Kurve festgehalten, Cursor A setzt sich auf ihren Berg ▽.';
+  else {
+    const T = periodUs(S.f), dz = S.z - S.pair.z1, tp = trackedPeaks(), tol = 0.04 * T, c = pairCheck();
+    if (Math.abs(dz) < 0.5) h = '<b>②</b> Verschiebe die Sonde um ein paar Millimeter (Schieberegler oder <kbd>←</kbd>/<kbd>→</kbd>). Beobachte, wie die dicke Kurve gegenüber der gestrichelten wandert.';
+    else if (Math.abs(tp.tC - tp.tS) >= T / 2) h = '<b>Zu weit verschoben.</b> Schiebe die Sonde wieder näher an z₁, bis der Pfeil ▼ weniger als eine halbe Periode von ▽ entfernt ist. Sonst ist nicht klar, welcher Berg zu welchem gehört.';
+    else if (c.ok && !c.warn) {
+      const e = evaluatePair(S.f, S.pair.z1, S.z, S.tA, S.tB);
+      h = sig() === S.lastSig
+        ? 'Übernommen. Stelle jetzt eine <b>andere Frequenz</b> ein und miss erneut. Jede Frequenz ergibt einen Punkt im Diagramm.'
+        : `<b>④</b> Gemessen: Δt = ${fmt(e.dt, 2)} µs, also λ = ${fmt(e.lam, 2)} mm. Drücke <b>„Messpaar übernehmen“</b>.`;
+    }
+    else if (Math.abs(S.tA - tp.tS) > tol && !nearPeak(S.tA, pairTheta(), tol)) h = 'Cursor A gehört auf eine Spitze der gestrichelten Kurve. Klicke auf die Spitze bei ▽.';
+    else h = '<b>③</b> Klicke auf die Spitze der dicken Kurve unter dem Pfeil <b>▼</b>. Cursor B springt dorthin.';
+  }
+  $('nextStep').innerHTML = h;
+}
+function updateCalc() {
+  updateNext();
+  const body = $('calcBody');
+  if (!S.pair) { body.innerHTML = '<p class="src">Speichere eine Messung bei z₁ und verschiebe die Sonde. Dann erscheint hier die Rechnung mit deinen Cursorwerten.</p>'; $('addRow').disabled = true; $('addInfo').textContent = ''; return; }
+  const e = evaluatePair(S.f, S.pair.z1, S.z, S.tA, S.tB);
+  const c = pairCheck();
+  body.innerHTML = `<div class="grid">
+    <span class="k">Δ<i>z</i> = <i>z</i><sub>2</sub> − <i>z</i><sub>1</sub></span><span class="vv">${fmt(S.z, 2)} mm − ${fmt(S.pair.z1, 2)} mm = <b>${fmt(e.dz, 2)} mm</b> <span class="c">Sondenweg</span></span>
+    <span class="k">Δ<i>t</i> = <i>t</i><sub>B</sub> − <i>t</i><sub>A</sub></span><span class="vv">${fmt(S.tB, 2)} µs − ${fmt(S.tA, 2)} µs = <b>${fmt(e.dt, 2)} µs</b> <span class="c">zusätzlicher Zeitversatz zwischen den beiden Sondenmessungen</span></span>
+    <span class="k"><i>T</i> = 1/<i>f</i></span><span class="vv">1/${fmt(S.f, 1)} kHz = <b>${fmt(e.T, 2)} µs</b></span>
+    <span class="k">Δ<i>z</i>/<i>λ</i> = Δ<i>t</i>/<i>T</i></span><span class="vv"><b>${fmt(e.ratio, 3)}</b> <span class="c">Bruchteil einer Periode = Bruchteil einer Wellenlänge</span></span>
+    <span class="k"><i>λ</i> = Δ<i>z</i>·<i>T</i>/Δ<i>t</i></span><span class="vv">${fmt(e.dz, 2)} mm · ${fmt(e.T, 2)} µs / ${fmt(e.dt, 2)} µs = <b>${fmt(e.lam, 2)} mm</b></span>
+    <span class="k"><i>k</i> = 2π/<i>λ</i></span><span class="vv"><b>${fmt(e.k, 1)} rad/m</b></span>
+    <span class="k"><i>ω</i> = 2π<i>f</i></span><span class="vv"><b>${fmt(e.w / 1e5, 3)} · 10<sup>5</sup> rad/s</b></span>
+  </div>` + ((!c.ok && c.msg) || c.warn ? `<div class="fb warn" style="margin-top:8px">${!c.ok ? c.msg : ''}${c.warn ? (!c.ok ? '<br>' : '') + c.warn : ''}</div>` : '');
+  const valid = isFinite(e.lam) && e.lam > 0 && Math.abs(e.dz) >= 0.5;
+  const dup = sig() === S.lastSig;
+  $('addRow').disabled = !valid || dup;
+  $('addInfo').textContent = dup ? 'Dieses Messpaar steht schon in der Tabelle.' : !valid ? (Math.abs(e.dz) < 0.5 ? 'Erst die Sonde verschieben.' : 'Δt und Δz müssen dasselbe Vorzeichen haben.') : (c.ok && !c.warn ? '' : 'Wird übernommen, aber im Diagramm als unsicher (hohl) markiert.');
+}
+$('clearRows').addEventListener('click', () => {
+  if (!S.rows.length || !confirm(`Alle ${S.rows.length} Messpaare löschen?`)) return;
+  S.rows = []; S.lastSig = null; renderTable(); drawChart(); updateCalc();
+});
+$('addRow').addEventListener('click', () => {
+  if (!S.pair) return;
+  const e = evaluatePair(S.f, S.pair.z1, S.z, S.tA, S.tB), c = pairCheck();
+  S.rows.push({ f: S.f, z1: S.pair.z1, z2: S.z, dz: e.dz, dt: e.dt, lam: e.lam, k: e.k, w: e.w, flag: !c.ok || !!c.warn, model: [S.P.cs, S.P.fpi].join('|') });
+  S.lastSig = sig();
+  renderTable(); drawChart(); updateCalc();
+});
+function renderTable() {
+  const tb = $('tbody'); tb.innerHTML = '';
+  S.rows.forEach((r, i) => {
+    const tr = document.createElement('tr'); if (r.flag) { tr.className = 'flag'; tr.title = 'unsicher: Cursor nicht auf den Spitzen oder Sonde zu weit verschoben'; }
+    tr.innerHTML = `<td>${fmt(r.f, 1)}</td><td>${fmt(r.dz, 2)}</td><td>${fmt(r.dt, 2)}</td><td>${fmt(r.lam, 2)}${r.flag ? ' ⚠' : ''}</td><td>${fmt(r.k, 1)}</td><td>${fmt(r.w / 1e5, 3)}</td><td class="del"><button aria-label="Messpaar ${i + 1} löschen" title="löschen">×</button></td>`;
+    tr.querySelector('button').addEventListener('click', () => { S.rows.splice(i, 1); S.lastSig = null; renderTable(); drawChart(); updateCalc(); });
+    tb.appendChild(tr);
+  });
+  $('tEmpty').hidden = S.rows.length > 0;
+  $('clearRows').disabled = S.rows.length === 0;
+}
+
+/* ---------- Dispersionsdiagramm ---------- */
+const dcv = $('disp'); let dpts = [];
+function niceMax(v) { const p = 10 ** Math.floor(Math.log10(v)), m = v / p; return ([1, 1.2, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10].find(q => m <= q + 1e-9)) * p; }
+function drawChart() {
+  const ctx = resizeCanvas(dcv), W = dcv.clientWidth, H = dcv.clientHeight;
+  const ink = css('--ink'), muted = css('--muted'), line = css('--line'), acc = css('--accent'), panel = css('--panel');
+  ctx.clearRect(0, 0, W, H);
+  const ml = 52, mr = 14, mt = 14, mb = 40, pw = W - ml - mr, ph = H - mt - mb;
+  const P = S.P, wpi = TAU * P.fpi * 1e3;
+  let kmax = 0; for (const r of S.rows) kmax = Math.max(kmax, r.k);
+  if (S.theory || !S.rows.length) kmax = Math.max(kmax, kOf(Math.min(FMAX, 0.96 * P.fpi), P));
+  kmax = niceMax(kmax * 1.08);
+  let wmax = wpi / 1e5; for (const r of S.rows) wmax = Math.max(wmax, r.w / 1e5);
+  wmax = niceMax(wmax * 1.08);
+  const xs = k => ml + k / kmax * pw, ys = w => mt + ph - w / wmax * ph;
+  // Gitter & Achsen
+  ctx.strokeStyle = line; ctx.lineWidth = 1; ctx.font = `11px ${css('--f-mono')}`; ctx.fillStyle = muted;
+  const nx = 5, ny = 5;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let i = 0; i <= nx; i++) { const k = kmax * i / nx, x = xs(k) + .5; ctx.beginPath(); ctx.moveTo(x, mt); ctx.lineTo(x, mt + ph); ctx.stroke(); ctx.fillText(fmt(k, 0), x, mt + ph + 4); }
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let j = 0; j <= ny; j++) { const w = wmax * j / ny, y = ys(w) + .5; ctx.beginPath(); ctx.moveTo(ml, y); ctx.lineTo(ml + pw, y); ctx.stroke(); ctx.fillText(fmt(w, w < 10 ? 1 : 0), ml - 6, y); }
+  ctx.strokeStyle = muted; ctx.beginPath(); ctx.moveTo(ml, mt); ctx.lineTo(ml, mt + ph); ctx.lineTo(ml + pw, mt + ph); ctx.stroke();
+  ctx.fillStyle = ink; ctx.font = `500 12px ${css('--f-ui')}`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  ctx.fillText('k in rad/m', ml + pw / 2, mt + ph + 20);
+  ctx.save(); ctx.translate(12, mt + ph / 2); ctx.rotate(-Math.PI / 2); ctx.textBaseline = 'middle'; ctx.fillText('ω in 10⁵ rad/s', 0, 0); ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(ml, mt, pw, ph); ctx.clip();
+  if (S.theory) {
+    ctx.strokeStyle = muted; ctx.lineWidth = 1; ctx.setLineDash([2, 4]);
+    ctx.beginPath(); ctx.moveTo(xs(0), ys(0)); ctx.lineTo(xs(kmax), ys(P.cs * kmax / 1e5)); ctx.stroke();
+    ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(ml, ys(wpi / 1e5)); ctx.lineTo(ml + pw, ys(wpi / 1e5)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = ink; ctx.lineWidth = 2; ctx.beginPath();
+    for (let i = 0; i <= 300; i++) { const k = kmax * i / 300, w = k * P.cs / Math.sqrt(1 + (k * P.cs / wpi) ** 2); i ? ctx.lineTo(xs(k), ys(w / 1e5)) : ctx.moveTo(xs(k), ys(w / 1e5)); }
+    ctx.stroke();
+    ctx.fillStyle = muted; ctx.font = `11.5px ${css('--f-ui')}`; ctx.textAlign = 'right'; ctx.textBaseline = 'bottom';
+    subText(ctx, ml + pw - 30, ys(wpi / 1e5) - 8, 'ω_pi');
+    const kl = Math.min(kmax * 0.55, (wmax * 0.92e5) / P.cs);
+    ctx.textAlign = 'left'; subText(ctx, xs(kl) + 6, ys(P.cs * kl / 1e5) - 2, 'ω = c_s·k');
+    ctx.fillStyle = ink; ctx.textAlign = 'right'; ctx.textBaseline = 'top';
+    ctx.fillText('Theorie', xs(kmax * 0.97), ys(wpi * 0.985 / 1e5) + 8);
+  }
+  ctx.restore();
+  dpts = [];
+  for (const r of S.rows) {
+    const x = xs(r.k), y = ys(r.w / 1e5); dpts.push({ x, y, r });
+    if (x < ml - 2 || x > ml + pw + 2) continue;
+    ctx.beginPath(); ctx.arc(x, y, 5.5, 0, TAU);
+    ctx.lineWidth = 2; ctx.strokeStyle = panel; ctx.stroke();
+    if (r.flag) { ctx.fillStyle = panel; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = css('--warn'); ctx.stroke(); }
+    else { ctx.fillStyle = acc; ctx.fill(); }
+  }
+  const mixed = S.rows.some(r => r.model !== [P.cs, P.fpi].join('|'));
+  $('chartNote').textContent = (S.rows.length ? `${S.rows.length} Messpunkt${S.rows.length > 1 ? 'e' : ''} aus deinen Cursorwerten (hohl = unsicher: Cursor nicht auf den Spitzen oder Sonde zu weit verschoben).` : 'Noch keine Messpunkte.') + (S.theory ? ` Theorie: c_s = ${P.cs} m/s, f_pi = ${P.fpi} kHz.` : '') + (mixed ? ' Achtung: Einige Punkte stammen aus anderen Modellwerten.' : '');
+}
+dcv.addEventListener('pointermove', e => {
+  const r = dcv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+  let best = null, bd = 14;
+  for (const p of dpts) { const d = Math.hypot(p.x - x, p.y - y); if (d < bd) { bd = d; best = p; } }
+  const tip = $('tip');
+  if (!best) { tip.hidden = true; return; }
+  tip.hidden = false;
+  tip.innerHTML = `f = ${fmt(best.r.f, 1)} kHz<br>λ = ${fmt(best.r.lam, 2)} mm<br>k = ${fmt(best.r.k, 1)} rad/m<br>ω = ${fmt(best.r.w / 1e5, 3)}·10⁵ rad/s`;
+  const tw = tip.offsetWidth;
+  tip.style.left = Math.min(best.x + 12, dcv.clientWidth - tw - 4) + 'px'; tip.style.top = Math.max(best.y - 70, 0) + 'px';
+});
+dcv.addEventListener('pointerleave', () => $('tip').hidden = true);
+$('optTheory').addEventListener('change', e => { S.theory = e.target.checked; drawChart(); });
+
+/* ---------- Modell ---------- */
+const MI = { mCs: 'cs', mFpi: 'fpi', mPhi: 'phi0', mU0: 'U0', mI1: 'I1', mNoise: 'noise' };
+function fillModel() { for (const id in MI) $(id).value = S.P[MI[id]]; }
+function applyModel() {
+  const old = { ...S.P };
+  for (const id in MI) { const v = parseNum($(id).value); if (isFinite(v)) S.P[MI[id]] = v; }
+  S.P.cs = clamp(S.P.cs, 500, 10000); S.P.fpi = clamp(S.P.fpi, 60, 500); S.P.U0 = clamp(S.P.U0, 0.5, 7); S.P.I1 = clamp(S.P.I1, 5, 70); S.P.noise = clamp(S.P.noise, 0, 20);
+  fillModel();
+  if (old.cs !== S.P.cs || old.fpi !== S.P.fpi || old.phi0 !== S.P.phi0) S.pair = null;
+  const fmax = Math.min(FMAX, Math.floor(0.96 * S.P.fpi * 2) / 2);
+  if (S.f > fmax) { S.f = fmax; S.pair = null; resetCursors(); }
+  syncControls(); updateRig(); updateReadouts(); drawChart();
+}
+for (const id in MI) $(id).addEventListener('change', applyModel);
+$('mReset').addEventListener('click', () => { S.P = { ...DEF }; fillModel(); applyModel(); });
+
+/* ---------- Funktionstest ---------- */
+// Simuliert den vollständigen Durchlauf: c_s = 2500 m/s, f_pi = 125 kHz, f = 75 kHz, Δz = 6,67 mm.
+// Die Maxima werden aus den abgetasteten Oszilloskopsignalen (dieselben Funktionen wie für die Darstellung)
+// gesucht und zusätzlich über die Einrastlogik bestimmt; die Auswertung läuft über evaluatePair wie in der Tabelle.
+function findPeak(fn, t0, t1) {
+  const N = 6000; let bi = 0, bv = -Infinity;
+  for (let i = 0; i <= N; i++) { const v = fn(t0 + (t1 - t0) * i / N); if (v > bv) { bv = v; bi = i; } }
+  const h = (t1 - t0) / N, tm = t0 + bi * h;
+  const a = fn(tm - h), b = fn(tm), c = fn(tm + h), den = a - 2 * b + c;
+  return den ? tm + 0.5 * h * (a - c) / den : tm;
+}
+function selfTest() {
+  const P = { cs: 2500, fpi: 125, U0: 3, I1: 30 }, f = 75, z1 = 40, z2 = 46.67;
+  const lines = [], k = kOf(f, P), T = periodUs(f), w = TAU * f * 1e3;
+  const vph = w / k, lamT = TAU / k * 1e3;
+  lines.push(`c_s = 2500 m/s, f_pi = 125 kHz, f = 75 kHz`);
+  lines.push(`Phasengeschwindigkeit  ${vph.toFixed(2)} m/s   (Soll 2000)`);
+  lines.push(`Wellenlänge (Modell)   ${lamT.toFixed(3)} mm   (Soll 26,67)`);
+  lines.push(`Periodendauer T        ${T.toFixed(3)} µs   (Soll 13,33)`);
+  lines.push(`Δz = ${(z2 - z1).toFixed(2)} mm`);
+  lines.push(`φ0/°   tA/µs    tB/µs    Δt/µs   Δt/T    λ/mm (Abtastung)   λ/mm (Einrasten)`);
+  let pass = Math.abs(vph - 2000) < 0.5 && Math.abs(lamT - 26.667) < 0.01;
+  for (const p0 of [0, 50, 137, 290, -75]) {
+    const ph0 = rad(p0);
+    const th1 = theta(k, ph0, z1), th2 = theta(k, ph0, z2);
+    const tA = findPeak(t => dI(t, f, th1, P), 0, T);
+    const tB = findPeak(t => dI(t, f, th2, P), tA, tA + T / 2);
+    const e = evaluatePair(f, z1, z2, tA, tB);
+    // Einrastlogik wie im Schirm: Cursor grob in die Nähe gesetzt, dann eingerastet
+    const save = { P: S.P, f: S.f, z: S.z, pair: S.pair };
+    S.P = { ...S.P, ...P, phi0: p0 }; S.f = f; S.pair = { f, k, phi0: ph0, z1 }; S.z = z2;
+    const sA = snapTime(tA + 0.3, 1), sB = snapTime(tB - 0.3, 1);
+    const e2 = evaluatePair(f, z1, z2, sA, sB);
+    Object.assign(S, save);
+    const ok = Math.abs(e.dt - 3.333) < 0.02 && Math.abs(e.ratio - 0.25) < 0.002 && Math.abs(e.lam - 26.67) < 0.1 && Math.abs(e2.lam - 26.67) < 0.1;
+    pass = pass && ok;
+    lines.push(`${String(p0).padStart(4)}  ${tA.toFixed(3).padStart(7)}  ${tB.toFixed(3).padStart(7)}  ${e.dt.toFixed(3).padStart(6)}  ${e.ratio.toFixed(4)}  ${e.lam.toFixed(3).padStart(10)}         ${e2.lam.toFixed(3).padStart(8)}   ${ok ? 'ok' : 'FEHLER'}`);
+  }
+  lines.push(pass ? 'ERGEBNIS: BESTANDEN' : 'ERGEBNIS: FEHLGESCHLAGEN');
+  return { pass, text: lines.join('\n').replace(/(\d)\.(\d)/g, '$1,$2') };
+}
+$('runTest').addEventListener('click', () => { const r = selfTest(); $('testOut').hidden = false; $('testOut').textContent = r.text; });
+
+/* ---------- Start ---------- */
+buildRuler(); fillModel(); resetCursors(); syncControls(); updateRig(); updateReadouts(); renderTable();
+let last = 0;
+function loop(ts) {
+  requestAnimationFrame(loop);
+  if (ts - last < 33) return; last = ts;
+  drawScope(); drawWave(ts / 1000);
+}
+requestAnimationFrame(loop);
+new ResizeObserver(() => { drawScope(); drawChart(); }).observe(document.body);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawChart);
+drawChart();
+if (location.search.includes('selftest')) {
+  const r = selfTest(); document.title = r.pass ? 'SELFTEST PASS' : 'SELFTEST FAIL';
+  $('modelBox').open = true; $('testOut').hidden = false; $('testOut').textContent = r.text;
+}
+if (location.search.includes('demo')) {   // Vorschau für Screenshots: ein ausgewertetes Messpaar
+  S.z = 40; $('store').click(); setZ(46.67);
+  const tp = trackedPeaks(); S.tA = tp.tS; S.tB = tp.tC; updateReadouts(); updateCalc();
+}
+</script>
+</body>
+</html>
